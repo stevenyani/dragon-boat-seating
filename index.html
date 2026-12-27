@@ -332,6 +332,10 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                 清空當前船上座位
               </button>
+              <button id="menu-clear-roster" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] flex items-center gap-2 text-[var(--error)]">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                一鍵清除全部隊員
+              </button>
               <button id="menu-print" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] flex items-center gap-2">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
                 列印 / 存為 PDF
@@ -541,6 +545,7 @@
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-sm font-semibold">隊員名單 <span id="roster-total-label" class="text-xs font-normal text-[var(--muted-foreground)] tabular-nums">(0)</span></h2>
             <div class="flex items-center gap-1.5">
+              <button id="btn-clear-roster" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--secondary)] text-[var(--error)] text-xs font-medium transition" title="一鍵清除全部隊員">清空</button>
               <button id="btn-bulk-add" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--secondary)] text-xs font-medium transition">批量匯入</button>
               <button id="btn-add-member" class="px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-xs font-medium transition">+ 新增</button>
             </div>
@@ -2374,6 +2379,25 @@
           renderAll();
           showToast('已清空座位');
         });
+        const clearAllMembers = () => {
+          if (!state.roster.length) {
+            showToast('隊員名單已經係空的');
+            return;
+          }
+          if (!confirm(`確定一鍵清除全部 ${state.roster.length} 位隊員？（所有場次的座位亦會清空，可按「撤銷」還原）`)) return;
+          pushUndo();
+          state.roster = [];
+          state.lineups.forEach(l => {
+            const rows = BOAT_SPECS[l.boatType].rows;
+            l.seats = { drum: null, steer: null, left: Array(rows).fill(null), right: Array(rows).fill(null) };
+          });
+          selection = null;
+          saveState();
+          renderAll();
+          showToast('已清除全部隊員（可按撤銷還原）');
+        };
+        document.getElementById('menu-clear-roster').addEventListener('click', clearAllMembers);
+        document.getElementById('btn-clear-roster').addEventListener('click', clearAllMembers);
         document.getElementById('menu-print').addEventListener('click', () => window.print());
         document.getElementById('menu-export-json').addEventListener('click', () => {
           const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
