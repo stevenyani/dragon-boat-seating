@@ -474,7 +474,7 @@
     <main class="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-3.5 items-start">
 
       <!-- Left/Center: Top-down Dragon Boat Diagram -->
-      <section id="panel-boat" class="print-full water-stage border border-[var(--border)] rounded-xl p-3 sm:p-5 overflow-x-auto nice-scroll">
+      <section id="panel-boat" class="print-full lg:block water-stage border border-[var(--border)] rounded-xl p-3 sm:p-5 overflow-x-auto nice-scroll">
         <div class="flex items-center justify-between mb-3 text-xs text-[var(--muted-foreground)] no-print gap-2 flex-wrap">
           <div class="flex items-center gap-3">
             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background: color-mix(in srgb, var(--chart-1, #0ea5e9) 55%, var(--card)); border: 1px solid color-mix(in srgb, var(--chart-1, #0ea5e9) 80%, transparent);"></span>左槳 (Port)</span>
@@ -489,16 +489,19 @@
         <!-- Boat Hull Container -->
         <div class="max-w-[580px] mx-auto">
           <!-- Bow / Dragon Head SVG -->
-          <div class="flex flex-col items-center -mb-1 relative z-10 pointer-events-none">
-            <svg width="220" height="58" viewBox="0 0 220 58" fill="none" aria-hidden="true">
-              <!-- Bow peak tapering gracefully to hull width -->
-              <path d="M110 4 C132 14, 178 36, 206 58 L14 58 C42 36, 88 14, 110 4 Z"
-                style="fill: var(--card); stroke: color-mix(in srgb, var(--border) 85%, var(--foreground) 15%);" stroke-width="2" />
-              <!-- Subtle dragon ridge crest -->
-              <path d="M110 4 L110 48" style="stroke: var(--primary);" stroke-width="2.5" stroke-linecap="round" opacity="0.7" />
-              <circle cx="110" cy="14" r="3.5" style="fill: var(--primary);" />
-              <path d="M98 28 Q110 21 122 28" style="stroke: var(--primary);" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0.65" />
-              <text x="110" y="48" text-anchor="middle" style="fill: var(--muted-foreground);" font-size="12" font-weight="600">▲ 龍頭（前進方向）</text>
+          <div class="flex flex-col items-center relative z-10 pointer-events-none" style="margin-bottom: -2px;">
+            <svg width="240" height="62" viewBox="0 0 240 62" fill="none" aria-hidden="true">
+              <!-- Filled bow cap -->
+              <path d="M120 5 C144 16, 192 38, 224 62 L16 62 C48 38, 96 16, 120 5 Z"
+                style="fill: var(--card);" />
+              <!-- Outer side strokes only (no bottom seam line) -->
+              <path d="M16 62 C48 38, 96 16, 120 5 C144 16, 192 38, 224 62"
+                style="stroke: color-mix(in srgb, var(--border) 85%, var(--foreground) 15%);" stroke-width="2" stroke-linecap="round" />
+              <!-- Subtle dragon ridge crest well above text -->
+              <path d="M120 5 L120 26" style="stroke: var(--primary);" stroke-width="2.5" stroke-linecap="round" opacity="0.75" />
+              <circle cx="120" cy="14" r="3.5" style="fill: var(--primary);" />
+              <path d="M107 26 Q120 19 133 26" style="stroke: var(--primary);" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0.65" />
+              <text x="120" y="50" text-anchor="middle" style="fill: var(--muted-foreground);" font-size="12" font-weight="600">▲ 龍頭（前進方向）</text>
             </svg>
           </div>
 
@@ -526,14 +529,18 @@
           </div>
 
           <!-- Stern / Dragon Tail SVG -->
-          <div class="flex flex-col items-center -mt-1 relative z-10 pointer-events-none">
-            <svg width="200" height="54" viewBox="0 0 200 54" fill="none" aria-hidden="true">
-              <path d="M12 0 L188 0 C166 22, 126 38, 100 44 C74 38, 34 22, 12 0 Z"
-                style="fill: var(--card); stroke: color-mix(in srgb, var(--border) 85%, var(--foreground) 15%);" stroke-width="2" />
-              <!-- Sweep rudder paddle -->
-              <line x1="100" y1="6" x2="100" y2="50" style="stroke: var(--warning);" stroke-width="3" stroke-linecap="round" opacity="0.7" />
-              <ellipse cx="100" cy="49" rx="7" ry="3" style="fill: var(--warning);" opacity="0.7" />
-              <text x="100" y="24" text-anchor="middle" style="fill: var(--muted-foreground);" font-size="12" font-weight="600">龍尾 / 舵</text>
+          <div class="flex flex-col items-center relative z-10 pointer-events-none" style="margin-top: -2px;">
+            <svg width="220" height="62" viewBox="0 0 220 62" fill="none" aria-hidden="true">
+              <!-- Filled stern cap -->
+              <path d="M16 0 L204 0 C180 22, 138 38, 110 43 C82 38, 40 22, 16 0 Z"
+                style="fill: var(--card);" />
+              <!-- Outer side strokes only (no top seam line) -->
+              <path d="M16 0 C40 22, 82 38, 110 43 C138 38, 180 22, 204 0"
+                style="stroke: color-mix(in srgb, var(--border) 85%, var(--foreground) 15%);" stroke-width="2" stroke-linecap="round" />
+              <text x="110" y="21" text-anchor="middle" style="fill: var(--muted-foreground);" font-size="12" font-weight="600">龍尾 / 舵</text>
+              <!-- Sweep rudder paddle positioned cleanly below text -->
+              <line x1="110" y1="29" x2="110" y2="55" style="stroke: var(--warning);" stroke-width="3" stroke-linecap="round" opacity="0.8" />
+              <ellipse cx="110" cy="56" rx="8" ry="3.5" style="fill: var(--warning);" opacity="0.8" />
             </svg>
           </div>
         </div>
@@ -794,8 +801,12 @@
       <div class="p-4 overflow-auto nice-scroll flex justify-center bg-[var(--content)] flex-1">
         <canvas id="export-canvas" class="max-w-full h-auto rounded-lg shadow border border-[var(--border)]"></canvas>
       </div>
-      <div class="px-5 py-3 border-t border-[var(--border)] flex items-center justify-between gap-2 text-xs">
-        <span class="text-[var(--muted-foreground)]">適合直接傳送至 WhatsApp 隊內群組</span>
+      <div class="px-5 py-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+        <label class="flex items-center gap-1.5 cursor-pointer select-none text-[var(--foreground)]">
+          <input id="opt-img-weight" type="checkbox" class="accent-[var(--primary)]" />
+          <span>顯示體重</span>
+          <span class="text-[var(--muted-foreground)]">（預設隱藏）</span>
+        </label>
         <div class="flex items-center gap-2">
           <button type="button" data-close-modal="modal-image" class="px-3.5 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] font-medium">關閉</button>
           <button id="btn-download-png" type="button" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 font-medium">下載 PNG</button>
@@ -2129,6 +2140,8 @@
         ctx.textAlign = 'center';
         ctx.fillText('▲ 龍頭前進方向', W / 2, 128);
 
+        const showWeight = !!document.getElementById('opt-img-weight')?.checked;
+
         const drawBox = (x, y, w, h, member, fill, stroke, emptyTxt) => {
           ctx.fillStyle = member ? fill : '#f1f5f9';
           ctx.strokeStyle = member ? stroke : '#cbd5e1';
@@ -2153,7 +2166,9 @@
           ctx.fillStyle = '#475569';
           ctx.font = '14px system-ui, -apple-system, "PingFang HK", sans-serif';
           ctx.textAlign = 'right';
-          const info = `${member.gender === 'F' ? '女' : '男'} · ${fmtKg(member.weight)}kg`;
+          const info = showWeight
+            ? `${member.gender === 'F' ? '女' : '男'} · ${fmtKg(member.weight)}kg`
+            : `${member.gender === 'F' ? '女' : '男'}`;
           ctx.fillText(info, x + w - 14, y + 29);
         };
 
@@ -2210,11 +2225,10 @@
         ctx.textAlign = 'center';
         const ad = Math.abs(m.lrDiff);
         const diffStr = ad < 0.5 ? '完全平衡' : `${m.lrDiff > 0 ? '左重' : '右重'} ${fmtKg(ad)}kg`;
-        ctx.fillText(
-          `上船 ${m.count}/${m.maxCount} 人 (男 ${m.males} / 女 ${m.females})    ｜    左 ${fmtKg(m.leftKg)}kg vs 右 ${fmtKg(m.rightKg)}kg (${diffStr})    ｜    重心 ${m.cgPct.toFixed(1)}%`,
-          W / 2,
-          footY + 33
-        );
+        const footerText = showWeight
+          ? `上船 ${m.count}/${m.maxCount} 人 (男 ${m.males} / 女 ${m.females})    ｜    左 ${fmtKg(m.leftKg)}kg vs 右 ${fmtKg(m.rightKg)}kg (${diffStr})    ｜    重心 ${m.cgPct.toFixed(1)}%`
+          : `上船 ${m.count}/${m.maxCount} 人 (男 ${m.males} / 女 ${m.females})    ｜    ${m.spec.label} · ${CATEGORY_LABELS[lineup.category]}    ｜    ${m.compliance.text}`;
+        ctx.fillText(footerText, W / 2, footY + 33);
       }
 
       // ---------- Event Listeners ----------
@@ -2468,6 +2482,9 @@
         document.getElementById('btn-export-img').addEventListener('click', () => {
           renderExportCanvas();
           document.getElementById('modal-image').classList.remove('hidden');
+        });
+        document.getElementById('opt-img-weight').addEventListener('change', () => {
+          renderExportCanvas();
         });
         document.getElementById('btn-download-png').addEventListener('click', () => {
           const canvas = document.getElementById('export-canvas');
