@@ -1,0 +1,2616 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>龍舟比賽排座位系統</title>
+  <meta name="description" content="專為龍舟隊設計的比賽排位工具，支援標準龍、中龍、小龍、即時左右重量平衡、前後重心分析、自動平衡與 WhatsApp 陣容分享。" />
+  <meta name="theme-color" content="#f8fafc" id="meta-theme-color" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="龍舟排位板" />
+  <meta property="og:title" content="龍舟比賽排座位系統" />
+  <meta property="og:description" content="專為龍舟隊設計的比賽排位工具，支援標準龍、中龍、小龍、即時左右重量平衡、前後重心分析、自動平衡與 WhatsApp 陣容分享。" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230f766e%27/%3E%3Cpath d=%27M10 38c6 6 14 9 22 9s16-3 22-9l-5-7H15l-5 7Z%27 fill=%27none%27 stroke=%27white%27 stroke-width=%274%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M20 31l5-11 7 5 5-9 6 15%27 fill=%27none%27 stroke=%27white%27 stroke-width=%274%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem("dragon_boat_theme_v1");
+        var theme = saved || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+        var meta = document.getElementById("meta-theme-color");
+        if (meta) meta.setAttribute("content", theme === "dark" ? "#0b1220" : "#f1f5f9");
+      } catch(e){}
+    })();
+  </script>
+  <style>
+    :root, html[data-theme="light"] {
+      color-scheme: light;
+      --background: #f1f5f9;
+      --content: #f8fafc;
+      --card: #ffffff;
+      --sidebar: #ffffff;
+      --border: #cbd5e1;
+      --card-border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --placeholder: #94a3b8;
+      --code-foreground: #0f766e;
+      --primary: #0f766e;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-foreground: #0f172a;
+      --accent: #0d9488;
+      --link: #0284c7;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #0284c7;
+      --chart-3: #ea580c;
+      --chart-5: #db2777;
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --background: #0b1220;
+      --content: #111827;
+      --card: #162032;
+      --sidebar: #162032;
+      --border: #2a3950;
+      --card-border: #223047;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --placeholder: #64748b;
+      --code-foreground: #5eead4;
+      --primary: #14b8a6;
+      --primary-foreground: #042f2e;
+      --secondary: #243247;
+      --secondary-foreground: #f1f5f9;
+      --accent: #2dd4bf;
+      --link: #38bdf8;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --error: #f87171;
+      --chart-1: #38bdf8;
+      --chart-3: #fb923c;
+      --chart-5: #f472b6;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--foreground);
+      font-size: 14px;
+      line-height: 1.45;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle nautical water & wood textures that adapt cleanly to light/dark themes */
+    .water-stage {
+      position: relative;
+      background:
+        radial-gradient(ellipse 70% 50% at 50% 45%, color-mix(in srgb, var(--link) 8%, transparent), transparent 72%),
+        repeating-linear-gradient(
+          180deg,
+          transparent 0px,
+          transparent 44px,
+          color-mix(in srgb, var(--border) 28%, transparent) 45px,
+          transparent 46px
+        ),
+        var(--content);
+    }
+
+    .hull-shell {
+      position: relative;
+      background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--card) 94%, var(--foreground) 6%) 0%,
+        var(--card) 18%,
+        color-mix(in srgb, var(--card) 98%, var(--warning) 2%) 50%,
+        var(--card) 82%,
+        color-mix(in srgb, var(--card) 94%, var(--foreground) 6%) 100%
+      );
+      border: 2px solid color-mix(in srgb, var(--border) 85%, var(--foreground) 15%);
+      box-shadow:
+        0 10px 30px -12px color-mix(in srgb, #000000 18%, transparent),
+        inset 0 0 0 1px color-mix(in srgb, var(--foreground) 5%, transparent);
+    }
+
+    /* Left/Right nautical lane indicators — muted and crisp */
+    .side-port {
+      border-color: color-mix(in srgb, var(--chart-1, #0ea5e9) 42%, var(--border));
+      background: color-mix(in srgb, var(--chart-1, #0ea5e9) 8%, var(--card));
+    }
+    .side-starboard {
+      border-color: color-mix(in srgb, var(--chart-3, #f97316) 42%, var(--border));
+      background: color-mix(in srgb, var(--chart-3, #f97316) 8%, var(--card));
+    }
+    .side-special {
+      border-color: color-mix(in srgb, var(--warning) 48%, var(--border));
+      background: color-mix(in srgb, var(--warning) 9%, var(--card));
+    }
+
+    .seat-slot {
+      transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .seat-slot:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px -4px color-mix(in srgb, #000 18%, transparent);
+    }
+    .seat-slot.is-selected {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 18%, transparent);
+      z-index: 5;
+    }
+    .seat-slot.is-drag-over {
+      border-color: var(--primary) !important;
+      background: color-mix(in srgb, var(--primary) 14%, var(--card)) !important;
+      transform: scale(1.02);
+    }
+    .seat-slot.is-swap-target {
+      border-style: dashed;
+      border-color: color-mix(in srgb, var(--primary) 65%, var(--border));
+    }
+
+    .member-card {
+      transition: transform 120ms ease, border-color 120ms ease, background-color 120ms ease;
+      user-select: none;
+    }
+    .member-card:hover {
+      border-color: color-mix(in srgb, var(--primary) 50%, var(--border));
+      background: color-mix(in srgb, var(--primary) 4%, var(--card));
+    }
+    .member-card.is-selected {
+      outline: 2px solid var(--primary);
+      outline-offset: 0px;
+      background: color-mix(in srgb, var(--primary) 10%, var(--card));
+    }
+    .member-card.is-dragging {
+      opacity: 0.45;
+      transform: scale(0.98);
+    }
+
+    /* Subtle balance bar marker */
+    .balance-track {
+      position: relative;
+      height: 8px;
+      border-radius: 9999px;
+      background: color-mix(in srgb, var(--border) 65%, transparent);
+      overflow: visible;
+    }
+    .balance-center-tick {
+      position: absolute;
+      left: 50%;
+      top: -3px;
+      bottom: -3px;
+      width: 2px;
+      transform: translateX(-50%);
+      background: var(--foreground);
+      opacity: 0.45;
+      border-radius: 1px;
+    }
+    .balance-thumb {
+      position: absolute;
+      top: 50%;
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      transform: translate(-50%, -50%);
+      border: 2px solid var(--card);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+      transition: left 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease;
+    }
+
+    /* Oar graphic bars extending left/right of occupied seats */
+    .oar-arm {
+      height: 4px;
+      border-radius: 9999px;
+      transition: opacity 180ms ease, width 180ms ease;
+    }
+    .oar-blade-l {
+      width: 14px;
+      height: 9px;
+      border-radius: 6px 2px 2px 6px;
+    }
+    .oar-blade-r {
+      width: 14px;
+      height: 9px;
+      border-radius: 2px 6px 6px 2px;
+    }
+
+    /* Custom clean scrollbar */
+    .nice-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .nice-scroll::-webkit-scrollbar-track { background: transparent; }
+    .nice-scroll::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--border) 80%, transparent);
+      border-radius: 9999px;
+    }
+
+    /* Modal backdrop */
+    .modal-backdrop {
+      background: rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(2px);
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 10px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-anim {
+      animation: toastIn 180ms ease-out;
+    }
+
+    /* Print styles: clean printable seating chart */
+    @media print {
+      body { background: #fff !important; color: #111 !important; }
+      .no-print { display: none !important; }
+      .print-full { width: 100% !important; max-width: 100% !important; border: none !important; padding: 0 !important; }
+      .water-stage { background: #fff !important; border: none !important; padding: 8px !important; }
+      .hull-shell { box-shadow: none !important; border: 2px solid #333 !important; background: #fff !important; }
+      .seat-slot { break-inside: avoid; box-shadow: none !important; border-color: #666 !important; }
+      .print-header { display: block !important; }
+    }
+    .print-header { display: none; }
+
+    /* Responsive mobile hide/show helper */
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] min-h-screen">
+
+  <div id="app" class="max-w-[1440px] mx-auto px-3 sm:px-5 py-3 sm:py-4 flex flex-col gap-3">
+
+    <!-- Top Header -->
+    <header class="no-print bg-[var(--card)] border border-[var(--border)] rounded-xl px-3.5 sm:px-4 py-2.5 flex flex-col gap-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <!-- Brand + Lineup Selector -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-[var(--primary)] text-[var(--primary-foreground)]">
+            <!-- Crisp dragon boat / wave icon -->
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 15c2 2 5 3 10 3s8-1 10-3l-2-3H4l-2 3Z"/>
+              <path d="M6 12l2-5 3 2 2-4 2 4 3-2 1 5"/>
+              <path d="M2 20c2-1 4 1 6 0s4 1 6 0 4 1 6 0 2 0 2 0"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-base font-semibold tracking-tight truncate">龍舟排位板</h1>
+              <button id="btn-rename-team" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] truncate max-w-[140px] sm:max-w-[200px] border-b border-dashed border-transparent hover:border-[var(--border)] transition" title="點擊更改隊名">
+                <span id="team-name-label">維港飛龍隊</span>
+              </button>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] truncate hidden sm:block">拖拉或點選座位對調，即時計算左右平衡與前後重心</p>
+          </div>
+        </div>
+
+        <!-- Primary Action Bar -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="btn-theme-toggle" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-xs font-medium flex items-center gap-1 transition" title="切換深色 / 淺色主題" aria-label="切換深色或淺色主題">
+            <span id="theme-icon" aria-hidden="true">🌙</span>
+          </button>
+          <button id="btn-undo" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-xs font-medium disabled:opacity-35 disabled:pointer-events-none flex items-center gap-1 transition" title="撤銷 (Ctrl+Z)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+            <span class="hidden md:inline">撤銷</span>
+          </button>
+          <button id="btn-redo" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-xs font-medium disabled:opacity-35 disabled:pointer-events-none flex items-center gap-1 transition" title="重做 (Ctrl+Y)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
+          </button>
+
+          <button id="btn-auto-balance" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-xs font-medium flex items-center gap-1.5 transition">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>
+            自動平衡
+          </button>
+
+          <button id="btn-export-text" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-xs font-medium flex items-center gap-1 transition" title="複製 WhatsApp 排位文字">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+            <span class="hidden sm:inline">文字</span>
+          </button>
+
+          <button id="btn-export-img" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-xs font-medium flex items-center gap-1 transition" title="匯出高畫質 PNG 排位圖">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+            <span class="hidden sm:inline">圖片</span>
+          </button>
+
+          <div class="relative">
+            <button id="btn-more-menu" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-xs font-medium flex items-center gap-1 transition" title="更多選項">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+            </button>
+            <div id="more-menu" class="hidden absolute right-0 mt-1.5 w-48 rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-lg z-40 py-1 text-xs">
+              <button id="menu-flip-boat" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] flex items-center gap-2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+                全船左右對調
+              </button>
+              <button id="menu-clear-boat" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] flex items-center gap-2 text-[var(--warning)]">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                清空當前船上座位
+              </button>
+              <button id="menu-print" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] flex items-center gap-2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+                列印 / 存為 PDF
+              </button>
+              <div class="my-1 border-t border-[var(--border)]"></div>
+              <button id="menu-export-json" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] flex items-center gap-2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                備份資料 (JSON)
+              </button>
+              <button id="menu-import-json" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] flex items-center gap-2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                還原備份 (JSON)
+              </button>
+              <div class="my-1 border-t border-[var(--border)]"></div>
+              <button id="menu-reset-demo" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] flex items-center gap-2 text-[var(--error)]">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                重設示例隊伍
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Second Row: Lineup Tabs + Boat Config -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)] text-xs">
+        <div class="flex items-center gap-1.5 overflow-x-auto nice-scroll max-w-full pb-0.5">
+          <div id="lineup-tabs" class="flex items-center gap-1"></div>
+          <button id="btn-add-lineup" class="px-2 py-1 rounded-md border border-dashed border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] whitespace-nowrap transition">+ 場次</button>
+          <button id="btn-dup-lineup" class="px-2 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] whitespace-nowrap transition" title="複製當前場次">複製</button>
+          <button id="btn-manage-lineup" class="px-2 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] whitespace-nowrap transition" title="更改場次名稱或刪除">設定</button>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+            船型
+            <select id="select-boat-type" class="bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] rounded-md px-2 py-1 text-xs focus:outline-none focus:border-[var(--primary)]">
+              <option value="standard">標準龍 (20+2人)</option>
+              <option value="mid">中龍 (16+2人)</option>
+              <option value="small">小龍 (10+2人)</option>
+            </select>
+          </label>
+          <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+            組別
+            <select id="select-category" class="bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] rounded-md px-2 py-1 text-xs focus:outline-none focus:border-[var(--primary)]">
+              <option value="mixed">混合組</option>
+              <option value="open">公開組</option>
+              <option value="women">女子組</option>
+              <option value="free">自由練習</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </header>
+
+    <!-- Print-only header -->
+    <div class="print-header border-b border-gray-300 pb-2 mb-2">
+      <div class="flex justify-between items-end">
+        <div>
+          <h1 id="print-title" class="text-xl font-bold">維港飛龍隊 — 初賽排位表</h1>
+          <p id="print-subtitle" class="text-xs text-gray-600 mt-0.5"></p>
+        </div>
+        <div id="print-date" class="text-xs text-gray-500"></div>
+      </div>
+    </div>
+
+    <!-- Balance & Compliance Strip -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl px-3.5 sm:px-4 py-3 grid grid-cols-1 md:grid-cols-3 gap-3.5 items-center">
+      <!-- Left / Right Weight Balance -->
+      <div class="min-w-0">
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <span class="font-medium tabular-nums flex items-center gap-1">
+            <span class="inline-block w-2 h-2 rounded-full" style="background: var(--chart-1, #0ea5e9);"></span>
+            左 <span id="stat-left-kg">0</span> kg
+          </span>
+          <span id="stat-lr-diff" class="font-semibold tabular-nums px-1.5 py-0.5 rounded-md bg-[var(--content)] border border-[var(--border)]">平衡</span>
+          <span class="font-medium tabular-nums flex items-center gap-1">
+            右 <span id="stat-right-kg">0</span> kg
+            <span class="inline-block w-2 h-2 rounded-full" style="background: var(--chart-3, #f97316);"></span>
+          </span>
+        </div>
+        <div class="balance-track">
+          <div class="balance-center-tick"></div>
+          <div id="bar-lr-thumb" class="balance-thumb" style="left: 50%; background: var(--success);"></div>
+        </div>
+      </div>
+
+      <!-- Fore / Aft Center of Gravity -->
+      <div class="min-w-0 md:border-x md:border-[var(--border)] md:px-4">
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <span class="text-[var(--muted-foreground)] tabular-nums">前 <strong id="stat-fore-kg" class="text-[var(--foreground)] font-medium">0</strong> kg</span>
+          <span id="stat-cg-label" class="font-semibold tabular-nums">重心 50.0%</span>
+          <span class="text-[var(--muted-foreground)] tabular-nums">後 <strong id="stat-aft-kg" class="text-[var(--foreground)] font-medium">0</strong> kg</span>
+        </div>
+        <div class="balance-track">
+          <div class="balance-center-tick" style="left: 51%;" title="理想競速重心 (約 51% 偏微後)"></div>
+          <div id="bar-cg-thumb" class="balance-thumb" style="left: 50%; background: var(--success);"></div>
+        </div>
+      </div>
+
+      <!-- Headcount & Gender Ratio -->
+      <div class="flex items-center justify-between md:justify-end gap-3 text-xs flex-wrap">
+        <div class="tabular-nums">
+          <span class="text-[var(--muted-foreground)]">上船</span>
+          <strong id="stat-count" class="text-sm font-semibold ml-1">0/22</strong>
+          <span id="stat-total-kg" class="text-[var(--muted-foreground)] ml-1.5">(總 0 kg)</span>
+        </div>
+        <div class="h-4 w-px bg-[var(--border)] hidden sm:block"></div>
+        <div class="tabular-nums flex items-center gap-1.5">
+          <span id="stat-male" class="px-1.5 py-0.5 rounded bg-[var(--content)] border border-[var(--border)]">男 0</span>
+          <span id="stat-female" class="px-1.5 py-0.5 rounded bg-[var(--content)] border border-[var(--border)]">女 0</span>
+        </div>
+        <span id="stat-compliance" class="px-2 py-0.5 rounded-full font-medium whitespace-nowrap"></span>
+      </div>
+    </section>
+
+    <!-- Active Selection Helper Banner (shown when a seat or member is tapped/selected) -->
+    <div id="selection-banner" class="no-print hidden rounded-lg border border-[var(--primary)] bg-[var(--card)] px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2 h-2 rounded-full bg-[var(--primary)] shrink-0"></span>
+        <span id="selection-text" class="truncate font-medium"></span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-selection-unseat" class="hidden px-2 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--secondary)] text-[var(--warning)]">落船</button>
+        <button id="btn-selection-edit" class="hidden px-2 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--secondary)]">編輯</button>
+        <button id="btn-selection-cancel" class="px-2 py-1 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">取消</button>
+      </div>
+    </div>
+
+    <!-- Mobile View Switcher -->
+    <div class="no-print flex lg:hidden rounded-lg border border-[var(--border)] bg-[var(--card)] p-1 text-xs font-medium">
+      <button id="mobile-tab-boat" class="flex-1 py-1.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] transition">龍舟排位圖</button>
+      <button id="mobile-tab-roster" class="flex-1 py-1.5 rounded-md text-[var(--muted-foreground)] transition">隊員名單 (<span id="mobile-bench-count">0</span> 後備)</button>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-3.5 items-start">
+
+      <!-- Left/Center: Top-down Dragon Boat Diagram -->
+      <section id="panel-boat" class="print-full water-stage border border-[var(--border)] rounded-xl p-3 sm:p-5 overflow-x-auto nice-scroll">
+        <div class="flex items-center justify-between mb-3 text-xs text-[var(--muted-foreground)] no-print gap-2 flex-wrap">
+          <div class="flex items-center gap-3">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background: color-mix(in srgb, var(--chart-1, #0ea5e9) 55%, var(--card)); border: 1px solid color-mix(in srgb, var(--chart-1, #0ea5e9) 80%, transparent);"></span>左槳 (Port)</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background: color-mix(in srgb, var(--chart-3, #f97316) 55%, var(--card)); border: 1px solid color-mix(in srgb, var(--chart-3, #f97316) 80%, transparent);"></span>右槳 (Starboard)</span>
+            <span class="flex items-center gap-1"><span class="font-bold text-[var(--warning)]">!</span> 逆慣用邊</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-toggle-detail" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-[var(--foreground)] transition">顯示：<span id="seat-display-mode">體重</span></button>
+          </div>
+        </div>
+
+        <!-- Boat Hull Container -->
+        <div class="max-w-[580px] mx-auto">
+          <!-- Bow / Dragon Head SVG -->
+          <div class="flex flex-col items-center -mb-1 relative z-10 pointer-events-none">
+            <svg width="220" height="58" viewBox="0 0 220 58" fill="none" aria-hidden="true">
+              <!-- Bow peak tapering gracefully to hull width -->
+              <path d="M110 4 C132 14, 178 36, 206 58 L14 58 C42 36, 88 14, 110 4 Z"
+                style="fill: var(--card); stroke: color-mix(in srgb, var(--border) 85%, var(--foreground) 15%);" stroke-width="2" />
+              <!-- Subtle dragon ridge crest -->
+              <path d="M110 4 L110 48" style="stroke: var(--primary);" stroke-width="2.5" stroke-linecap="round" opacity="0.7" />
+              <circle cx="110" cy="14" r="3.5" style="fill: var(--primary);" />
+              <path d="M98 28 Q110 21 122 28" style="stroke: var(--primary);" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0.65" />
+              <text x="110" y="48" text-anchor="middle" style="fill: var(--muted-foreground);" font-size="12" font-weight="600">▲ 龍頭（前進方向）</text>
+            </svg>
+          </div>
+
+          <!-- Hull Main Body -->
+          <div class="hull-shell rounded-[44px] px-2.5 sm:px-5 py-4 flex flex-col gap-2">
+            <!-- Drummer Seat (Bow) -->
+            <div class="flex justify-center pb-2 border-b border-dashed border-[var(--border)]">
+              <div id="seat-drum-host" class="w-48 sm:w-56"></div>
+            </div>
+
+            <!-- Column Headings -->
+            <div class="grid grid-cols-[1fr_60px_1fr] sm:grid-cols-[1fr_74px_1fr] gap-1.5 sm:gap-2 items-center text-xs text-[var(--muted-foreground)] px-1 pt-0.5">
+              <div class="text-center font-medium">左槳 (Port)</div>
+              <div class="text-center font-medium">排 / 差</div>
+              <div class="text-center font-medium">右槳 (Starboard)</div>
+            </div>
+
+            <!-- Paddler Rows -->
+            <div id="boat-rows" class="flex flex-col gap-1.5 sm:gap-2"></div>
+
+            <!-- Steer Seat (Stern) -->
+            <div class="flex justify-center pt-2 border-t border-dashed border-[var(--border)]">
+              <div id="seat-steer-host" class="w-48 sm:w-56"></div>
+            </div>
+          </div>
+
+          <!-- Stern / Dragon Tail SVG -->
+          <div class="flex flex-col items-center -mt-1 relative z-10 pointer-events-none">
+            <svg width="200" height="54" viewBox="0 0 200 54" fill="none" aria-hidden="true">
+              <path d="M12 0 L188 0 C166 22, 126 38, 100 44 C74 38, 34 22, 12 0 Z"
+                style="fill: var(--card); stroke: color-mix(in srgb, var(--border) 85%, var(--foreground) 15%);" stroke-width="2" />
+              <!-- Sweep rudder paddle -->
+              <line x1="100" y1="6" x2="100" y2="50" style="stroke: var(--warning);" stroke-width="3" stroke-linecap="round" opacity="0.7" />
+              <ellipse cx="100" cy="49" rx="7" ry="3" style="fill: var(--warning);" opacity="0.7" />
+              <text x="100" y="24" text-anchor="middle" style="fill: var(--muted-foreground);" font-size="12" font-weight="600">龍尾 / 舵</text>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: Roster Management -->
+      <aside id="panel-roster" class="no-print hidden lg:flex flex-col bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)]">
+        <div class="px-3.5 pt-3 pb-2.5 border-b border-[var(--border)] space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold">隊員名單 <span id="roster-total-label" class="text-xs font-normal text-[var(--muted-foreground)] tabular-nums">(0)</span></h2>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-bulk-add" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--secondary)] text-xs font-medium transition">批量匯入</button>
+              <button id="btn-add-member" class="px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-xs font-medium transition">+ 新增</button>
+            </div>
+          </div>
+
+          <!-- Bench vs All tabs -->
+          <div class="grid grid-cols-2 rounded-lg bg-[var(--content)] p-0.5 border border-[var(--border)] text-xs">
+            <button id="roster-tab-bench" class="py-1 rounded-md font-medium bg-[var(--card)] shadow-sm transition">後備 / 未排 (<span id="bench-count">0</span>)</button>
+            <button id="roster-tab-all" class="py-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">全部隊員 (<span id="all-count">0</span>)</button>
+          </div>
+
+          <!-- Search & Quick Filter -->
+          <div class="flex items-center gap-1.5">
+            <div class="relative flex-1">
+              <input id="roster-search" type="search" placeholder="搜尋姓名或備註..." class="w-full bg-[var(--content)] text-[var(--foreground)] placeholder-[var(--placeholder)] border border-[var(--border)] rounded-lg pl-7 pr-2 py-1.5 text-xs focus:outline-none focus:border-[var(--primary)]" />
+              <svg class="absolute left-2 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </div>
+            <select id="roster-sort" class="bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-[var(--primary)]" title="排序方式">
+              <option value="side">按慣用位</option>
+              <option value="weight-desc">重→輕</option>
+              <option value="weight-asc">輕→重</option>
+              <option value="level-desc">力量強→弱</option>
+              <option value="name">姓名</option>
+            </select>
+          </div>
+
+          <div id="roster-side-filters" class="flex items-center gap-1 overflow-x-auto nice-scroll pb-0.5 text-xs">
+            <button data-filter="ALL" class="filter-chip px-2 py-0.5 rounded-full border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] whitespace-nowrap">全部</button>
+            <button data-filter="L" class="filter-chip px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] whitespace-nowrap">左</button>
+            <button data-filter="R" class="filter-chip px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] whitespace-nowrap">右</button>
+            <button data-filter="B" class="filter-chip px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] whitespace-nowrap">雙邊</button>
+            <button data-filter="DS" class="filter-chip px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] whitespace-nowrap">鼓/舵</button>
+            <button data-filter="F" class="filter-chip px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] whitespace-nowrap">女</button>
+            <button data-filter="M" class="filter-chip px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] whitespace-nowrap">男</button>
+          </div>
+        </div>
+
+        <!-- Draggable / Drop zone member list -->
+        <div id="roster-list" class="p-2.5 flex flex-col gap-1.5 overflow-y-auto nice-scroll flex-1 min-h-[220px]">
+        </div>
+
+        <div class="px-3 py-2 border-t border-[var(--border)] bg-[var(--content)] text-xs text-[var(--muted-foreground)] flex items-center justify-between">
+          <span>拖隊員落船位，或拉回此處下船</span>
+          <span id="avg-weight-label" class="tabular-nums">均重 0kg</span>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Hidden file input for JSON import -->
+    <input id="file-import-json" type="file" accept=".json,application/json" class="hidden" />
+  </div>
+
+  <!-- MODAL: Add / Edit Member -->
+  <div id="modal-member" class="modal-backdrop hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between">
+        <h3 id="modal-member-title" class="text-sm font-semibold">新增隊員</h3>
+        <button data-close-modal="modal-member" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] p-1">✕</button>
+      </div>
+      <form id="form-member" class="p-5 space-y-3.5 text-xs">
+        <input type="hidden" id="m-id" />
+        <div class="grid grid-cols-3 gap-3">
+          <label class="col-span-2 block">
+            <span class="block text-[var(--muted-foreground)] mb-1">姓名 / 暱稱 *</span>
+            <input id="m-name" required maxlength="20" placeholder="例如：阿強" class="w-full bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+          </label>
+          <label class="block">
+            <span class="block text-[var(--muted-foreground)] mb-1">體重 (kg) *</span>
+            <input id="m-weight" required type="number" step="0.5" min="30" max="180" placeholder="70" class="w-full bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--foreground)] tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <span class="block text-[var(--muted-foreground)] mb-1">性別</span>
+            <div class="grid grid-cols-2 gap-1.5">
+              <label class="cursor-pointer">
+                <input type="radio" name="m-gender" value="M" class="sr-only peer" checked />
+                <div class="py-1.5 text-center rounded-lg border border-[var(--border)] peer-checked:border-[var(--primary)] peer-checked:bg-[var(--primary)] peer-checked:text-[var(--primary-foreground)] font-medium transition">男</div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="m-gender" value="F" class="sr-only peer" />
+                <div class="py-1.5 text-center rounded-lg border border-[var(--border)] peer-checked:border-[var(--primary)] peer-checked:bg-[var(--primary)] peer-checked:text-[var(--primary-foreground)] font-medium transition">女</div>
+              </label>
+            </div>
+          </div>
+
+          <label class="block">
+            <span class="block text-[var(--muted-foreground)] mb-1">慣用位置</span>
+            <select id="m-side" class="w-full bg-[var(--content)] border border-[var(--border)] rounded-lg px-2.5 py-2 text-xs text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">
+              <option value="L">左槳 (Port)</option>
+              <option value="R">右槳 (Starboard)</option>
+              <option value="B">左右皆可 (雙邊)</option>
+              <option value="D">鼓手</option>
+              <option value="S">舵手</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <label class="block">
+            <span class="block text-[var(--muted-foreground)] mb-1">專長標籤</span>
+            <select id="m-tag" class="w-full bg-[var(--content)] border border-[var(--border)] rounded-lg px-2.5 py-2 text-xs text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">
+              <option value="">一般</option>
+              <option value="pacer">領槳 (箭頭)</option>
+              <option value="engine">動力 (中段)</option>
+              <option value="captain">隊長</option>
+              <option value="rookie">新人</option>
+            </select>
+          </label>
+
+          <label class="block">
+            <span class="block text-[var(--muted-foreground)] mb-1">力量 / 經驗級別 (<span id="m-level-val" class="tabular-nums font-semibold">3</span>/5)</span>
+            <input id="m-level" type="range" min="1" max="5" value="3" class="w-full accent-[var(--primary)] mt-2" />
+          </label>
+        </div>
+
+        <label class="block">
+          <span class="block text-[var(--muted-foreground)] mb-1">備註 (選填)</span>
+          <input id="m-note" maxlength="40" placeholder="例如：兼任舵手、右肩舊傷..." class="w-full bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2 text-xs text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+        </label>
+
+        <div class="pt-2 flex items-center justify-between gap-2 border-t border-[var(--border)]">
+          <button id="btn-delete-member" type="button" class="hidden px-3 py-1.5 rounded-lg border border-[var(--error)] text-[var(--error)] hover:opacity-80 font-medium">刪除隊員</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" data-close-modal="modal-member" class="px-3.5 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] font-medium">取消</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 font-medium">儲存</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Bulk Import -->
+  <div id="modal-bulk" class="modal-backdrop hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between">
+        <h3 class="text-sm font-semibold">批量匯入隊員</h3>
+        <button data-close-modal="modal-bulk" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] p-1">✕</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <p class="text-[var(--muted-foreground)] leading-relaxed">
+          每行一位隊員，可用空格、逗號或 Tab 分隔：<br />
+          <code class="text-[var(--code-foreground)] bg-[var(--content)] px-1.5 py-0.5 rounded">姓名 體重 性別 慣用位 [備註]</code>
+        </p>
+        <div class="text-[var(--muted-foreground)] bg-[var(--content)] border border-[var(--border)] rounded-lg p-2.5 space-y-1">
+          <div>性別：<code>男</code>/<code>M</code>、<code>女</code>/<code>F</code></div>
+          <div>位置：<code>左</code>/<code>L</code>、<code>右</code>/<code>R</code>、<code>雙</code>/<code>B</code>、<code>鼓</code>/<code>D</code>、<code>舵</code>/<code>S</code></div>
+          <div class="pt-1 opacity-80">例子：<code>大雄 76 男 左 領槳</code></div>
+        </div>
+        <textarea id="bulk-textarea" rows="8" placeholder="大雄 76 男 左&#10;靜香 52 女 右&#10;胖虎 92 男 雙 動力&#10;小夫 60 男 鼓" class="w-full bg-[var(--content)] border border-[var(--border)] rounded-lg p-3 text-xs text-[var(--foreground)] font-mono focus:outline-none focus:border-[var(--primary)]"></textarea>
+        <div class="flex items-center justify-between pt-1">
+          <span id="bulk-preview" class="text-[var(--muted-foreground)]">準備就緒</span>
+          <div class="flex items-center gap-2">
+            <button type="button" data-close-modal="modal-bulk" class="px-3.5 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] font-medium">取消</button>
+            <button id="btn-bulk-submit" type="button" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 font-medium">匯入</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Auto-Balance Options -->
+  <div id="modal-auto" class="modal-backdrop hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between">
+        <h3 class="text-sm font-semibold">智慧自動平衡</h3>
+        <button data-close-modal="modal-auto" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] p-1">✕</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <div class="space-y-1.5">
+          <div class="text-[var(--muted-foreground)] font-medium">排位範圍</div>
+          <label class="flex items-center gap-2 p-2 rounded-lg border border-[var(--border)] cursor-pointer hover:bg-[var(--content)]">
+            <input type="radio" name="auto-scope" value="seated" class="accent-[var(--primary)]" checked />
+            <div>
+              <div class="font-medium">只重排已在船隊員</div>
+              <div class="text-[var(--muted-foreground)]">保留你揀好的人選，只優化座位平衡</div>
+            </div>
+          </label>
+          <label class="flex items-center gap-2 p-2 rounded-lg border border-[var(--border)] cursor-pointer hover:bg-[var(--content)]">
+            <input type="radio" name="auto-scope" value="all" class="accent-[var(--primary)]" />
+            <div>
+              <div class="font-medium">從全部隊員自動選陣</div>
+              <div class="text-[var(--muted-foreground)]">優先考慮力量與組別男女比例填滿全船</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="space-y-2 pt-1 border-t border-[var(--border)]">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="auto-respect-side" type="checkbox" checked class="accent-[var(--primary)]" />
+            <span>尊重慣用槳位（盡量不排反邊）</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="auto-engine-mid" type="checkbox" checked class="accent-[var(--primary)]" />
+            <span>中段動力區優先放重磅 / 高力量隊員</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="auto-keep-pacers" type="checkbox" checked class="accent-[var(--primary)]" />
+            <span>第 1 排優先放「領槳」標籤隊員</span>
+          </label>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-[var(--border)]">
+          <button type="button" data-close-modal="modal-auto" class="px-3.5 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] font-medium">取消</button>
+          <button id="btn-run-auto" type="button" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 font-medium">立即排位</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Export Text (WhatsApp) -->
+  <div id="modal-text" class="modal-backdrop hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between">
+        <h3 class="text-sm font-semibold">WhatsApp 文字排位表</h3>
+        <button data-close-modal="modal-text" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] p-1">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <div class="flex items-center gap-3">
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input id="opt-txt-weight" type="checkbox" checked class="accent-[var(--primary)]" />
+            顯示個人體重
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input id="opt-txt-summary" type="checkbox" checked class="accent-[var(--primary)]" />
+            顯示平衡統計
+          </label>
+        </div>
+        <textarea id="export-text-area" readonly rows="15" class="w-full bg-[var(--content)] border border-[var(--border)] rounded-lg p-3 text-xs text-[var(--foreground)] font-mono leading-relaxed focus:outline-none"></textarea>
+        <div class="flex justify-end gap-2">
+          <button type="button" data-close-modal="modal-text" class="px-3.5 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] font-medium">關閉</button>
+          <button id="btn-copy-text" type="button" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 font-medium">一鍵複製</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Export PNG Image -->
+  <div id="modal-image" class="modal-backdrop hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between">
+        <h3 class="text-sm font-semibold">匯出排位圖片 (PNG)</h3>
+        <button data-close-modal="modal-image" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] p-1">✕</button>
+      </div>
+      <div class="p-4 overflow-auto nice-scroll flex justify-center bg-[var(--content)] flex-1">
+        <canvas id="export-canvas" class="max-w-full h-auto rounded-lg shadow border border-[var(--border)]"></canvas>
+      </div>
+      <div class="px-5 py-3 border-t border-[var(--border)] flex items-center justify-between gap-2 text-xs">
+        <span class="text-[var(--muted-foreground)]">適合直接傳送至 WhatsApp 隊內群組</span>
+        <div class="flex items-center gap-2">
+          <button type="button" data-close-modal="modal-image" class="px-3.5 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] font-medium">關閉</button>
+          <button id="btn-download-png" type="button" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 font-medium">下載 PNG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Lineup Settings -->
+  <div id="modal-lineup" class="modal-backdrop hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between">
+        <h3 class="text-sm font-semibold">場次設定</h3>
+        <button data-close-modal="modal-lineup" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] p-1">✕</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <label class="block">
+          <span class="block text-[var(--muted-foreground)] mb-1">場次 / 陣容名稱</span>
+          <input id="l-name-input" maxlength="24" class="w-full bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+        </label>
+        <div class="flex items-center justify-between pt-2 border-t border-[var(--border)]">
+          <button id="btn-delete-lineup" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--error)] text-[var(--error)] hover:opacity-80 font-medium disabled:opacity-35">刪除場次</button>
+          <div class="flex items-center gap-2">
+            <button type="button" data-close-modal="modal-lineup" class="px-3.5 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] font-medium">取消</button>
+            <button id="btn-save-lineup" type="button" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 font-medium">確定</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="no-print hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] toast-anim px-4 py-2 rounded-full bg-[var(--foreground)] text-[var(--background)] text-xs font-medium shadow-lg whitespace-nowrap max-w-[92vw] truncate"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'dragon_boat_seating_hk_v1';
+      const BOAT_SPECS = {
+        standard: { rows: 10, label: '標準龍', short: '20+2', mixedMinF: 8, mixedMaxM: 12 },
+        mid:      { rows: 8,  label: '中龍',   short: '16+2', mixedMinF: 6, mixedMaxM: 10 },
+        small:    { rows: 5,  label: '小龍',   short: '10+2', mixedMinF: 4, mixedMaxM: 6  }
+      };
+
+      const SIDE_LABELS = { L: '左', R: '右', B: '雙', D: '鼓', S: '舵' };
+      const TAG_LABELS  = { '': '', pacer: '領槳', engine: '動力', captain: '隊長', rookie: '新人' };
+      const CATEGORY_LABELS = { mixed: '混合組', open: '公開組', women: '女子組', free: '自由練習' };
+
+      // ---------- Utility helpers ----------
+      const uid = () => 'id_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+      const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const fmtKg = (n) => (Math.round(n * 10) / 10).toString();
+      const clone = (x) => JSON.parse(JSON.stringify(x));
+
+      function getZoneLabel(rowIdx, totalRows) {
+        if (rowIdx === 0) return '領槳';
+        if (rowIdx === totalRows - 1) return '尾槳';
+        if (totalRows === 5) {
+          return rowIdx === 1 ? '前段' : (rowIdx === 2 ? '動力' : '後段');
+        }
+        if (totalRows === 8) {
+          if (rowIdx <= 2) return '前段';
+          if (rowIdx <= 5) return '動力';
+          return '後段';
+        }
+        // Standard 10 rows
+        if (rowIdx <= 2) return '前段';
+        if (rowIdx <= 6) return '動力';
+        return '後段';
+      }
+
+      // ---------- Default Demo Dataset (Hong Kong realistic team) ----------
+      function buildDemoState() {
+        const m = (name, weight, gender, side, level, tag = '', note = '') => ({
+          id: uid(), name, weight, gender, side, level, tag, note
+        });
+        const roster = [
+          // Drummer & Steer
+          m('阿欣', 49, 'F', 'D', 4, '', '節奏穩'),
+          m('森哥', 76, 'M', 'S', 5, 'captain', '資深舵手'),
+          // Pacers
+          m('阿強', 68, 'M', 'L', 5, 'pacer', ''),
+          m('詠儀', 54, 'F', 'R', 5, 'pacer', ''),
+          // Front
+          m('家豪', 71, 'M', 'R', 4, '', ''),
+          m('凱琳', 53, 'F', 'L', 4, '', ''),
+          m('子軒', 70, 'M', 'B', 3, '', '左右皆宜'),
+          m('詩琪', 56, 'F', 'R', 4, '', ''),
+          // Engine room
+          m('志偉', 84, 'M', 'L', 5, 'engine', ''),
+          m('大文', 86, 'M', 'R', 5, 'engine', ''),
+          m('阿樂', 79, 'M', 'L', 4, 'engine', ''),
+          m('俊傑', 81, 'M', 'R', 4, 'engine', ''),
+          m('建國', 78, 'M', 'B', 4, 'engine', ''),
+          m('曉彤', 63, 'F', 'R', 4, 'engine', ''),
+          m('曼玉', 61, 'F', 'L', 4, 'engine', ''),
+          m('健朗', 74, 'M', 'L', 4, '', ''),
+          // Stern
+          m('嘉穎', 55, 'F', 'L', 3, '', ''),
+          m('婷婷', 52, 'F', 'R', 3, '', ''),
+          m('浩然', 73, 'M', 'R', 4, '', ''),
+          m('敏兒', 57, 'F', 'B', 3, '', ''),
+          m('天佑', 69, 'M', 'L', 4, '', ''),
+          m('紫晴', 58, 'F', 'R', 3, '', ''),
+          // Reserves (bench)
+          m('阿明', 75, 'M', 'B', 3, 'rookie', '新隊員'),
+          m('Cathy', 50, 'F', 'L', 3, '', '可客串鼓手'),
+          m('Peter', 80, 'M', 'R', 4, '', '兼任後備舵'),
+          m('小敏', 51, 'F', 'R', 2, 'rookie', '練習組')
+        ];
+
+        const idByName = (n) => roster.find(p => p.name === n)?.id || null;
+
+        const heat1 = {
+          id: uid(),
+          name: '初賽 (Heat 1)',
+          boatType: 'standard',
+          category: 'mixed',
+          seats: {
+            drum: idByName('阿欣'),
+            steer: idByName('森哥'),
+            left:  ['阿強', '凱琳', '子軒', '志偉', '阿樂', '建國', '曼玉', '健朗', '天佑', '嘉穎'].map(idByName),
+            right: ['詠儀', '家豪', '詩琪', '大文', '俊傑', '曉彤', '浩然', '敏兒', '紫晴', '婷婷'].map(idByName)
+          }
+        };
+
+        const smallBoat = {
+          id: uid(),
+          name: '小龍練習',
+          boatType: 'small',
+          category: 'mixed',
+          seats: {
+            drum: idByName('Cathy'),
+            steer: idByName('森哥'),
+            left:  ['阿強', '志偉', '阿樂', '曼玉', '嘉穎'].map(idByName),
+            right: ['詠儀', '大文', '俊傑', '曉彤', '婷婷'].map(idByName)
+          }
+        };
+
+        return {
+          teamName: '維港飛龍隊',
+          roster,
+          lineups: [heat1, smallBoat],
+          activeLineupId: heat1.id
+        };
+      }
+
+      // ---------- App State ----------
+      let state = loadState();
+      let undoStack = [];
+      let redoStack = [];
+      let selection = null; // { type: 'seat', slot: 'drum'|'steer'|'L'|'R', row?: number } | { type: 'member', id: string }
+      let dragPayload = null;
+      let rosterTab = 'bench'; // 'bench' | 'all'
+      let sideFilter = 'ALL';
+      let displayMode = 'weight'; // 'weight' | 'level'
+      let mobileTab = 'boat'; // 'boat' | 'roster'
+      let toastTimer = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.roster) && Array.isArray(parsed.lineups) && parsed.lineups.length > 0) {
+              return parsed;
+            }
+          }
+        } catch (e) {}
+        return buildDemoState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function pushUndo() {
+        undoStack.push(clone(state));
+        if (undoStack.length > 40) undoStack.shift();
+        redoStack = [];
+        updateUndoRedoButtons();
+      }
+
+      function undo() {
+        if (!undoStack.length) return;
+        redoStack.push(clone(state));
+        state = undoStack.pop();
+        selection = null;
+        saveState();
+        renderAll();
+        showToast('已撤銷上一步');
+      }
+
+      function redo() {
+        if (!redoStack.length) return;
+        undoStack.push(clone(state));
+        state = redoStack.pop();
+        selection = null;
+        saveState();
+        renderAll();
+        showToast('已重做操作');
+      }
+
+      function getActiveLineup() {
+        let l = state.lineups.find(x => x.id === state.activeLineupId);
+        if (!l) {
+          l = state.lineups[0];
+          state.activeLineupId = l.id;
+        }
+        return l;
+      }
+
+      function getMember(id) {
+        if (!id) return null;
+        return state.roster.find(m => m.id === id) || null;
+      }
+
+      function getSeatedIds(lineup) {
+        const set = new Set();
+        if (lineup.seats.drum) set.add(lineup.seats.drum);
+        if (lineup.seats.steer) set.add(lineup.seats.steer);
+        lineup.seats.left.forEach(id => { if (id) set.add(id); });
+        lineup.seats.right.forEach(id => { if (id) set.add(id); });
+        return set;
+      }
+
+      function getSeatOfMember(lineup, memberId) {
+        if (lineup.seats.drum === memberId) return { slot: 'drum' };
+        if (lineup.seats.steer === memberId) return { slot: 'steer' };
+        const li = lineup.seats.left.indexOf(memberId);
+        if (li !== -1) return { slot: 'L', row: li };
+        const ri = lineup.seats.right.indexOf(memberId);
+        if (ri !== -1) return { slot: 'R', row: ri };
+        return null;
+      }
+
+      function getSeatValue(lineup, ref) {
+        if (ref.slot === 'drum') return lineup.seats.drum;
+        if (ref.slot === 'steer') return lineup.seats.steer;
+        if (ref.slot === 'L') return lineup.seats.left[ref.row];
+        return lineup.seats.right[ref.row];
+      }
+
+      function setSeatValue(lineup, ref, val) {
+        if (ref.slot === 'drum') lineup.seats.drum = val;
+        else if (ref.slot === 'steer') lineup.seats.steer = val;
+        else if (ref.slot === 'L') lineup.seats.left[ref.row] = val;
+        else lineup.seats.right[ref.row] = val;
+      }
+
+      function seatLabel(ref) {
+        if (ref.slot === 'drum') return '鼓手位';
+        if (ref.slot === 'steer') return '舵手位';
+        return `第 ${ref.row + 1} 排${ref.slot === 'L' ? '左' : '右'}`;
+      }
+
+      function isSideMismatch(member, slot) {
+        if (!member) return false;
+        if (slot === 'L') return member.side === 'R';
+        if (slot === 'R') return member.side === 'L';
+        if (slot === 'drum') return false;
+        if (slot === 'steer') return false;
+        return false;
+      }
+
+      // ---------- Balance & Physics Calculations ----------
+      function computeMetrics(lineup) {
+        const spec = BOAT_SPECS[lineup.boatType];
+        const rows = spec.rows;
+        let leftKg = 0, rightKg = 0;
+        let foreKg = 0, aftKg = 0;
+        let weightedPosSum = 0;
+        let totalKg = 0;
+        let males = 0, females = 0, count = 0;
+        const rowDiffs = [];
+
+        const countPerson = (m, normPos) => {
+          if (!m) return;
+          count++;
+          totalKg += m.weight;
+          if (m.gender === 'M') males++;
+          else females++;
+          weightedPosSum += m.weight * normPos;
+          if (normPos < 0.5) foreKg += m.weight;
+          else if (normPos > 0.5) aftKg += m.weight;
+          else { foreKg += m.weight / 2; aftKg += m.weight / 2; }
+        };
+
+        // Normalized hull coordinate: 0.0 = bow/drummer, 1.0 = stern/steer
+        // Drummer sits just before Row 1, Steer sits just behind Row N
+        const drum = getMember(lineup.seats.drum);
+        const steer = getMember(lineup.seats.steer);
+        countPerson(drum, 0.04);
+        countPerson(steer, 0.96);
+
+        for (let i = 0; i < rows; i++) {
+          const lm = getMember(lineup.seats.left[i]);
+          const rm = getMember(lineup.seats.right[i]);
+          const pos = 0.14 + ((i + 0.5) / rows) * 0.72;
+          countPerson(lm, pos);
+          countPerson(rm, pos);
+          const lKg = lm ? lm.weight : 0;
+          const rKg = rm ? rm.weight : 0;
+          leftKg += lKg;
+          rightKg += rKg;
+          rowDiffs.push({ lKg, rKg, diff: lKg - rKg });
+        }
+
+        const lrDiff = leftKg - rightKg; // positive = left heavy
+        const cgPct = totalKg > 0 ? (weightedPosSum / totalKg) * 100 : 50;
+
+        // Category compliance
+        let compliance = { ok: true, text: '自由陣容' };
+        if (lineup.category === 'mixed') {
+          if (females < spec.mixedMinF) {
+            compliance = { ok: false, text: `混合需 ≥${spec.mixedMinF} 女` };
+          } else if (males > spec.mixedMaxM) {
+            compliance = { ok: false, text: `混合男 ≤${spec.mixedMaxM} 人` };
+          } else {
+            compliance = { ok: true, text: '混合合規' };
+          }
+        } else if (lineup.category === 'women') {
+          if (males > 0) compliance = { ok: false, text: `女子組含 ${males} 男` };
+          else compliance = { ok: true, text: '女子合規' };
+        } else if (lineup.category === 'open') {
+          compliance = { ok: true, text: '公開合規' };
+        }
+
+        return {
+          spec, rows, count, maxCount: rows * 2 + 2,
+          leftKg, rightKg, lrDiff,
+          foreKg, aftKg, cgPct, totalKg,
+          males, females, rowDiffs, compliance,
+          hasDrum: !!drum, hasSteer: !!steer
+        };
+      }
+
+      // ---------- Toast ----------
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        // retrigger animation
+        el.classList.remove('toast-anim');
+        void el.offsetWidth;
+        el.classList.add('toast-anim');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+      }
+
+      // ---------- Core Seat Operations ----------
+      function assignMemberToSeat(memberId, targetRef) {
+        const lineup = getActiveLineup();
+        const prevRef = getSeatOfMember(lineup, memberId);
+        const occupantId = getSeatValue(lineup, targetRef);
+        if (occupantId === memberId) return;
+
+        pushUndo();
+        if (prevRef) {
+          // Swap between seats
+          setSeatValue(lineup, prevRef, occupantId || null);
+        }
+        setSeatValue(lineup, targetRef, memberId);
+        selection = null;
+        saveState();
+        renderAll();
+      }
+
+      function swapSeats(refA, refB) {
+        if (refA.slot === refB.slot && refA.row === refB.row) return;
+        const lineup = getActiveLineup();
+        const a = getSeatValue(lineup, refA);
+        const b = getSeatValue(lineup, refB);
+        if (!a && !b) return;
+        pushUndo();
+        setSeatValue(lineup, refA, b || null);
+        setSeatValue(lineup, refB, a || null);
+        selection = null;
+        saveState();
+        renderAll();
+      }
+
+      function unseatMember(ref) {
+        const lineup = getActiveLineup();
+        if (!getSeatValue(lineup, ref)) return;
+        pushUndo();
+        setSeatValue(lineup, ref, null);
+        selection = null;
+        saveState();
+        renderAll();
+      }
+
+      function flipRow(rowIdx) {
+        const lineup = getActiveLineup();
+        pushUndo();
+        const tmp = lineup.seats.left[rowIdx];
+        lineup.seats.left[rowIdx] = lineup.seats.right[rowIdx];
+        lineup.seats.right[rowIdx] = tmp;
+        selection = null;
+        saveState();
+        renderAll();
+      }
+
+      function flipWholeBoat() {
+        const lineup = getActiveLineup();
+        pushUndo();
+        const tmp = lineup.seats.left;
+        lineup.seats.left = lineup.seats.right;
+        lineup.seats.right = tmp;
+        selection = null;
+        saveState();
+        renderAll();
+        showToast('已將全船左右對調');
+      }
+
+      function changeBoatType(newType) {
+        const lineup = getActiveLineup();
+        if (lineup.boatType === newType) return;
+        pushUndo();
+        const targetRows = BOAT_SPECS[newType].rows;
+        const curRows = lineup.seats.left.length;
+        if (targetRows > curRows) {
+          while (lineup.seats.left.length < targetRows) {
+            lineup.seats.left.push(null);
+            lineup.seats.right.push(null);
+          }
+        } else {
+          lineup.seats.left = lineup.seats.left.slice(0, targetRows);
+          lineup.seats.right = lineup.seats.right.slice(0, targetRows);
+        }
+        lineup.boatType = newType;
+        selection = null;
+        saveState();
+        renderAll();
+        showToast(`已切換至${BOAT_SPECS[newType].label} (${targetRows * 2 + 2}人)`);
+      }
+
+      // ---------- Auto-Balance Algorithm ----------
+      function runAutoBalance({ scope, respectSide, engineMid, keepPacers }) {
+        const lineup = getActiveLineup();
+        const spec = BOAT_SPECS[lineup.boatType];
+        const rows = spec.rows;
+
+        pushUndo();
+
+        let drummer = null, steer = null;
+        let pool = [];
+
+        if (scope === 'seated') {
+          drummer = getMember(lineup.seats.drum);
+          steer = getMember(lineup.seats.steer);
+          for (let i = 0; i < rows; i++) {
+            const lm = getMember(lineup.seats.left[i]);
+            const rm = getMember(lineup.seats.right[i]);
+            if (lm) pool.push(lm);
+            if (rm) pool.push(rm);
+          }
+        } else {
+          const available = [...state.roster];
+          // Choose drummer (prefers side D, lightest first)
+          const drumCandidates = available.filter(m => m.side === 'D').sort((a, b) => a.weight - b.weight);
+          if (drumCandidates.length) {
+            drummer = drumCandidates[0];
+          }
+          // Choose steer (prefers side S, highest level first)
+          const steerCandidates = available.filter(m => m.id !== drummer?.id && m.side === 'S')
+            .sort((a, b) => b.level - a.level || b.weight - a.weight);
+          if (steerCandidates.length) {
+            steer = steerCandidates[0];
+          }
+
+          let candidates = available.filter(m => m.id !== drummer?.id && m.id !== steer?.id);
+          const needed = rows * 2;
+          const sortBySkill = (a, b) => (b.level - a.level) || (b.tag === 'pacer' ? 1 : 0) - (a.tag === 'pacer' ? 1 : 0) || (b.weight - a.weight);
+
+          if (lineup.category === 'women') {
+            pool = candidates.filter(m => m.gender === 'F').sort(sortBySkill).slice(0, needed);
+          } else if (lineup.category === 'mixed') {
+            // Ensure mixed minimum females and max males (considering drum/steer gender too)
+            const curF = (drummer?.gender === 'F' ? 1 : 0) + (steer?.gender === 'F' ? 1 : 0);
+            const curM = (drummer?.gender === 'M' ? 1 : 0) + (steer?.gender === 'M' ? 1 : 0);
+            const needF = Math.max(0, spec.mixedMinF - curF);
+            const maxM = Math.max(0, spec.mixedMaxM - curM);
+
+            const females = candidates.filter(m => m.gender === 'F').sort(sortBySkill);
+            const males = candidates.filter(m => m.gender === 'M').sort(sortBySkill);
+
+            const pickedF = females.slice(0, Math.min(needF, needed));
+            const pickedM = males.slice(0, Math.min(maxM, needed - pickedF.length));
+            pool = [...pickedF, ...pickedM];
+
+            // Fill remaining spots with remaining females first if male cap reached
+            const pickedIds = new Set(pool.map(x => x.id));
+            const rest = candidates.filter(m => !pickedIds.has(m.id)).sort((a, b) => {
+              if (pickedM.length >= maxM) {
+                if (a.gender !== b.gender) return a.gender === 'F' ? -1 : 1;
+              }
+              return sortBySkill(a, b);
+            });
+            for (const p of rest) {
+              if (pool.length >= needed) break;
+              if (p.gender === 'M' && pool.filter(x => x.gender === 'M').length >= maxM) continue;
+              pool.push(p);
+            }
+          } else {
+            pool = candidates.sort(sortBySkill).slice(0, needed);
+          }
+        }
+
+        // Split pool into Left and Right arrays of length <= rows
+        const left = [];
+        const right = [];
+        let pacerL = null, pacerR = null;
+
+        let working = [...pool];
+
+        if (keepPacers && working.length >= 2) {
+          const pacers = working.filter(m => m.tag === 'pacer').sort((a, b) => b.level - a.level);
+          if (pacers.length >= 1) {
+            const p1 = pacers[0];
+            if (respectSide && p1.side === 'R') pacerR = p1;
+            else pacerL = p1;
+            working = working.filter(m => m.id !== p1.id);
+          }
+          if (pacers.length >= 2) {
+            const p2 = pacers[1];
+            if (!pacerR && (!respectSide || p2.side !== 'L')) pacerR = p2;
+            else if (!pacerL && (!respectSide || p2.side !== 'R')) pacerL = p2;
+            else if (!pacerR) pacerR = p2;
+            else pacerL = p2;
+            working = working.filter(m => m.id !== p2.id);
+          }
+        }
+
+        let sumL = pacerL ? pacerL.weight : 0;
+        let sumR = pacerR ? pacerR.weight : 0;
+        const capL = rows - (pacerL ? 1 : 0);
+        const capR = rows - (pacerR ? 1 : 0);
+
+        if (respectSide) {
+          const prefL = working.filter(m => m.side === 'L').sort((a, b) => b.weight - a.weight);
+          const prefR = working.filter(m => m.side === 'R').sort((a, b) => b.weight - a.weight);
+          const flex  = working.filter(m => m.side !== 'L' && m.side !== 'R').sort((a, b) => b.weight - a.weight);
+
+          // Place strict L/R preferences up to capacity
+          for (const p of prefL) {
+            if (left.length < capL) { left.push(p); sumL += p.weight; }
+            else flex.push(p);
+          }
+          for (const p of prefR) {
+            if (right.length < capR) { right.push(p); sumR += p.weight; }
+            else flex.push(p);
+          }
+          // Balance flexible paddlers greedily (heaviest first)
+          flex.sort((a, b) => b.weight - a.weight);
+          for (const p of flex) {
+            const canL = left.length < capL;
+            const canR = right.length < capR;
+            if (canL && canR) {
+              if (sumL <= sumR) { left.push(p); sumL += p.weight; }
+              else { right.push(p); sumR += p.weight; }
+            } else if (canL) {
+              left.push(p); sumL += p.weight;
+            } else if (canR) {
+              right.push(p); sumR += p.weight;
+            }
+          }
+
+          // Rebalance using ONLY truly ambidextrous ('B') paddlers via swaps
+          let improved = true;
+          let iter = 0;
+          while (improved && iter < 40) {
+            improved = false;
+            iter++;
+            const curDiff = Math.abs(sumL - sumR);
+            for (let i = 0; i < left.length; i++) {
+              if (left[i].side !== 'B') continue;
+              for (let j = 0; j < right.length; j++) {
+                if (right[j].side !== 'B') continue;
+                const newDiff = Math.abs((sumL - left[i].weight + right[j].weight) - (sumR - right[j].weight + left[i].weight));
+                if (newDiff + 0.01 < curDiff) {
+                  sumL = sumL - left[i].weight + right[j].weight;
+                  sumR = sumR - right[j].weight + left[i].weight;
+                  const tmp = left[i]; left[i] = right[j]; right[j] = tmp;
+                  improved = true;
+                  break;
+                }
+              }
+              if (improved) break;
+            }
+          }
+        } else {
+          // Pure weight balance ignoring preferred side
+          working.sort((a, b) => b.weight - a.weight);
+          for (const p of working) {
+            const canL = left.length < capL;
+            const canR = right.length < capR;
+            if (canL && canR) {
+              if (sumL <= sumR) { left.push(p); sumL += p.weight; }
+              else { right.push(p); sumR += p.weight; }
+            } else if (canL) { left.push(p); sumL += p.weight; }
+            else if (canR) { right.push(p); sumR += p.weight; }
+          }
+          // 2-opt swap across sides for near-zero diff
+          let improved = true, iter = 0;
+          while (improved && iter < 60) {
+            improved = false; iter++;
+            const curDiff = Math.abs(sumL - sumR);
+            for (let i = 0; i < left.length; i++) {
+              for (let j = 0; j < right.length; j++) {
+                const newDiff = Math.abs((sumL - left[i].weight + right[j].weight) - (sumR - right[j].weight + left[i].weight));
+                if (newDiff + 0.01 < curDiff) {
+                  sumL = sumL - left[i].weight + right[j].weight;
+                  sumR = sumR - right[j].weight + left[i].weight;
+                  const tmp = left[i]; left[i] = right[j]; right[j] = tmp;
+                  improved = true;
+                  break;
+                }
+              }
+              if (improved) break;
+            }
+          }
+        }
+
+        // Row ordering function: put engine room heavy/strong in center, agile front/stern
+        const arrangeColumn = (list, fixedFirst) => {
+          const out = new Array(rows).fill(null);
+          let availableSlots = [];
+          if (fixedFirst) {
+            out[0] = fixedFirst;
+            for (let r = 1; r < rows; r++) availableSlots.push(r);
+          } else {
+            for (let r = 0; r < rows; r++) availableSlots.push(r);
+          }
+
+          if (engineMid) {
+            const center = (rows - 1) * 0.52; // slightly aft of midship for racing trim
+            availableSlots.sort((a, b) => Math.abs(a - center) - Math.abs(b - center));
+            list.sort((a, b) => {
+              const scoreA = a.weight + (a.tag === 'engine' ? 12 : 0) + a.level * 2;
+              const scoreB = b.weight + (b.tag === 'engine' ? 12 : 0) + b.level * 2;
+              return scoreB - scoreA;
+            });
+          } else {
+            list.sort((a, b) => b.level - a.level);
+          }
+
+          for (let k = 0; k < list.length && k < availableSlots.length; k++) {
+            out[availableSlots[k]] = list[k].id;
+          }
+          if (fixedFirst) out[0] = fixedFirst.id;
+          return out;
+        };
+
+        lineup.seats.drum = drummer ? drummer.id : null;
+        lineup.seats.steer = steer ? steer.id : null;
+        lineup.seats.left = arrangeColumn(left, pacerL);
+        lineup.seats.right = arrangeColumn(right, pacerR);
+
+        selection = null;
+        saveState();
+        renderAll();
+
+        const m = computeMetrics(lineup);
+        const absDiff = Math.abs(m.lrDiff);
+        showToast(`已自動平衡：左右差 ${fmtKg(absDiff)} kg，重心 ${m.cgPct.toFixed(1)}%`);
+      }
+
+      // ---------- Rendering Functions ----------
+      function renderAll() {
+        const lineup = getActiveLineup();
+        const metrics = computeMetrics(lineup);
+
+        document.getElementById('team-name-label').textContent = state.teamName || '我的龍舟隊';
+        document.getElementById('select-boat-type').value = lineup.boatType;
+        document.getElementById('select-category').value = lineup.category;
+        document.getElementById('seat-display-mode').textContent = displayMode === 'weight' ? '體重' : '力量';
+
+        renderLineupTabs();
+        renderStats(metrics, lineup);
+        renderBoat(lineup, metrics);
+        renderRoster(lineup);
+        renderSelectionBanner(lineup);
+        updateUndoRedoButtons();
+        updatePrintHeader(lineup, metrics);
+      }
+
+      function updateUndoRedoButtons() {
+        document.getElementById('btn-undo').disabled = undoStack.length === 0;
+        document.getElementById('btn-redo').disabled = redoStack.length === 0;
+      }
+
+      function renderLineupTabs() {
+        const host = document.getElementById('lineup-tabs');
+        host.innerHTML = state.lineups.map(l => {
+          const active = l.id === state.activeLineupId;
+          const cls = active
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-medium'
+            : 'bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] border border-[var(--border)]';
+          return `<button data-lineup-id="${esc(l.id)}" class="px-2.5 py-1 rounded-md whitespace-nowrap transition ${cls}">${esc(l.name)}</button>`;
+        }).join('');
+        host.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeLineupId = btn.dataset.lineupId;
+            selection = null;
+            saveState();
+            renderAll();
+          });
+        });
+      }
+
+      function renderStats(m) {
+        document.getElementById('stat-left-kg').textContent = fmtKg(m.leftKg);
+        document.getElementById('stat-right-kg').textContent = fmtKg(m.rightKg);
+
+        const diffEl = document.getElementById('stat-lr-diff');
+        const absDiff = Math.abs(m.lrDiff);
+        let lrColor = 'var(--success)';
+        if (absDiff > 15) lrColor = 'var(--error)';
+        else if (absDiff > 5) lrColor = 'var(--warning)';
+
+        if (m.leftKg === 0 && m.rightKg === 0) {
+          diffEl.textContent = '待排位';
+          diffEl.style.color = 'var(--muted-foreground)';
+        } else if (absDiff < 0.5) {
+          diffEl.textContent = '完全平衡';
+          diffEl.style.color = 'var(--success)';
+        } else {
+          diffEl.textContent = `${m.lrDiff > 0 ? '左重' : '右重'} ${fmtKg(absDiff)} kg`;
+          diffEl.style.color = lrColor;
+        }
+
+        // Thumb offset: map [-40kg, +40kg] to [6%, 94%] (negative = right heavy -> move right; positive = left heavy -> move left)
+        const clampedLr = Math.max(-40, Math.min(40, m.lrDiff));
+        const lrPct = 50 - (clampedLr / 40) * 44;
+        const lrThumb = document.getElementById('bar-lr-thumb');
+        lrThumb.style.left = `${lrPct}%`;
+        lrThumb.style.background = lrColor;
+
+        // Fore/Aft CG
+        document.getElementById('stat-fore-kg').textContent = fmtKg(m.foreKg);
+        document.getElementById('stat-aft-kg').textContent = fmtKg(m.aftKg);
+        const cgEl = document.getElementById('stat-cg-label');
+        let cgDesc = '平衡';
+        let cgColor = 'var(--success)';
+        if (m.cgPct < 47.5) { cgDesc = '偏前'; cgColor = 'var(--warning)'; }
+        else if (m.cgPct > 55.5) { cgDesc = '偏後'; cgColor = 'var(--warning)'; }
+        if (m.cgPct < 43 || m.cgPct > 60) cgColor = 'var(--error)';
+        cgEl.textContent = m.totalKg > 0 ? `重心 ${m.cgPct.toFixed(1)}% · ${cgDesc}` : '重心 —';
+        cgEl.style.color = m.totalKg > 0 ? cgColor : 'var(--muted-foreground)';
+
+        const cgThumb = document.getElementById('bar-cg-thumb');
+        const clampedCg = Math.max(30, Math.min(70, m.cgPct));
+        cgThumb.style.left = `${((clampedCg - 30) / 40) * 88 + 6}%`;
+        cgThumb.style.background = cgColor;
+
+        // Headcount & Gender
+        document.getElementById('stat-count').textContent = `${m.count}/${m.maxCount}`;
+        document.getElementById('stat-total-kg').textContent = `(總 ${fmtKg(m.totalKg)} kg)`;
+        document.getElementById('stat-male').textContent = `男 ${m.males}`;
+        document.getElementById('stat-female').textContent = `女 ${m.females}`;
+
+        const compEl = document.getElementById('stat-compliance');
+        compEl.textContent = m.compliance.text;
+        if (m.compliance.ok) {
+          compEl.style.background = 'color-mix(in srgb, var(--success) 15%, transparent)';
+          compEl.style.color = 'var(--success)';
+        } else {
+          compEl.style.background = 'color-mix(in srgb, var(--error) 15%, transparent)';
+          compEl.style.color = 'var(--error)';
+        }
+      }
+
+      function renderSeatCard(member, ref, emptyLabel) {
+        const isSpecial = ref.slot === 'drum' || ref.slot === 'steer';
+        const isSelected = selection && selection.type === 'seat' && selection.slot === ref.slot && selection.row === ref.row;
+        const isSwapTarget = selection && !isSelected;
+
+        let sideClass = 'border-[var(--border)] bg-[var(--content)] border-dashed';
+        if (member) {
+          sideClass = ref.slot === 'L' ? 'side-port' : (ref.slot === 'R' ? 'side-starboard' : 'side-special');
+        }
+
+        const dataAttrs = `data-seat-slot="${ref.slot}" ${ref.row !== undefined ? `data-seat-row="${ref.row}"` : ''}`;
+
+        if (!member) {
+          return `
+            <div ${dataAttrs} draggable="false"
+              class="seat-slot h-[56px] rounded-lg border px-2 flex items-center justify-center text-xs text-[var(--muted-foreground)] cursor-pointer ${sideClass} ${isSelected ? 'is-selected' : ''} ${isSwapTarget ? 'is-swap-target' : ''}">
+              <span>${esc(emptyLabel)}</span>
+            </div>`;
+        }
+
+        const mismatch = isSideMismatch(member, ref.slot);
+        const genderDot = member.gender === 'F'
+          ? '<span class="inline-block px-1 rounded text-xs leading-4 bg-[var(--card)] border border-[var(--border)]" style="color: var(--chart-5, #ec4899);">女</span>'
+          : '<span class="inline-block px-1 rounded text-xs leading-4 bg-[var(--card)] border border-[var(--border)]" style="color: var(--chart-1, #0ea5e9);">男</span>';
+
+        const subValue = displayMode === 'weight'
+          ? `<span class="tabular-nums font-medium">${fmtKg(member.weight)}kg</span>`
+          : `<span class="tabular-nums font-medium">★${member.level}</span>`;
+
+        const tagText = member.tag ? `<span class="text-xs text-[var(--muted-foreground)] hidden sm:inline">· ${esc(TAG_LABELS[member.tag])}</span>` : '';
+
+        return `
+          <div ${dataAttrs} draggable="true"
+            class="seat-slot group relative h-[56px] rounded-lg border px-2 sm:px-2.5 flex flex-col justify-center cursor-grab active:cursor-grabbing ${sideClass} ${isSelected ? 'is-selected' : ''} ${isSwapTarget ? 'is-swap-target' : ''}">
+            <div class="flex items-center justify-between gap-1 min-w-0">
+              <div class="flex items-center gap-1 min-w-0">
+                ${mismatch ? `<span class="text-[var(--warning)] font-bold shrink-0" title="此隊員慣用${member.side === 'L' ? '左' : '右'}槳">!</span>` : ''}
+                <span class="font-semibold text-[13px] truncate">${esc(member.name)}</span>
+              </div>
+              <button data-unseat-slot="${ref.slot}" ${ref.row !== undefined ? `data-unseat-row="${ref.row}"` : ''}
+                class="no-print opacity-0 group-hover:opacity-100 focus:opacity-100 w-4 h-4 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--error)] flex items-center justify-center text-xs leading-none shrink-0 transition"
+                title="落船">×</button>
+            </div>
+            <div class="flex items-center justify-between gap-1 text-xs text-[var(--muted-foreground)] mt-0.5">
+              <div class="flex items-center gap-1 min-w-0 truncate">
+                ${genderDot}
+                ${tagText}
+              </div>
+              ${subValue}
+            </div>
+          </div>`;
+      }
+
+      function renderBoat(lineup, metrics) {
+        // Drummer & Steer
+        document.getElementById('seat-drum-host').innerHTML = renderSeatCard(getMember(lineup.seats.drum), { slot: 'drum' }, '鼓手位（點擊放置）');
+        document.getElementById('seat-steer-host').innerHTML = renderSeatCard(getMember(lineup.seats.steer), { slot: 'steer' }, '舵手位（點擊放置）');
+
+        const rowsHost = document.getElementById('boat-rows');
+        let html = '';
+        for (let i = 0; i < metrics.rows; i++) {
+          const lm = getMember(lineup.seats.left[i]);
+          const rm = getMember(lineup.seats.right[i]);
+          const rd = metrics.rowDiffs[i];
+          const zone = getZoneLabel(i, metrics.rows);
+
+          let rowBadge = '<span class="text-[var(--muted-foreground)]">—</span>';
+          if (lm || rm) {
+            const ad = Math.abs(rd.diff);
+            if (ad < 0.5) rowBadge = '<span style="color: var(--success);">✓</span>';
+            else if (rd.diff > 0) rowBadge = `<span style="color: ${ad > 10 ? 'var(--warning)' : 'var(--chart-1, #0ea5e9)'};">左+${fmtKg(ad)}</span>`;
+            else rowBadge = `<span style="color: ${ad > 10 ? 'var(--warning)' : 'var(--chart-3, #f97316)'};">右+${fmtKg(ad)}</span>`;
+          }
+
+          html += `
+            <div class="grid grid-cols-[1fr_60px_1fr] sm:grid-cols-[1fr_74px_1fr] gap-1.5 sm:gap-2 items-center">
+              <div class="flex items-center min-w-0">
+                <div class="hidden sm:flex items-center -ml-7 mr-1 shrink-0 transition-opacity ${lm ? 'opacity-80' : 'opacity-15'}">
+                  <div class="oar-blade-l" style="background: var(--chart-1, #0ea5e9);"></div>
+                  <div class="oar-arm w-3" style="background: var(--chart-1, #0ea5e9);"></div>
+                </div>
+                <div class="flex-1 min-w-0">
+                  ${renderSeatCard(lm, { slot: 'L', row: i }, '空位')}
+                </div>
+              </div>
+
+              <div class="flex flex-col items-center justify-center text-center leading-tight select-none">
+                <div class="flex items-center gap-0.5">
+                  <span class="text-xs font-semibold tabular-nums">${i + 1}</span>
+                  <button data-flip-row="${i}" class="no-print text-[var(--muted-foreground)] hover:text-[var(--primary)] px-0.5 rounded transition" title="對調第 ${i + 1} 排左右">⇄</button>
+                </div>
+                <span class="text-xs text-[var(--muted-foreground)]">${zone}</span>
+                <span class="text-xs tabular-nums font-medium">${rowBadge}</span>
+              </div>
+
+              <div class="flex items-center min-w-0">
+                <div class="flex-1 min-w-0">
+                  ${renderSeatCard(rm, { slot: 'R', row: i }, '空位')}
+                </div>
+                <div class="hidden sm:flex items-center -mr-7 ml-1 shrink-0 transition-opacity ${rm ? 'opacity-80' : 'opacity-15'}">
+                  <div class="oar-arm w-3" style="background: var(--chart-3, #f97316);"></div>
+                  <div class="oar-blade-r" style="background: var(--chart-3, #f97316);"></div>
+                </div>
+              </div>
+            </div>`;
+        }
+        rowsHost.innerHTML = html;
+
+        // Bind seat interactions
+        document.querySelectorAll('[data-seat-slot]').forEach(el => {
+          const ref = { slot: el.dataset.seatSlot };
+          if (el.dataset.seatRow !== undefined) ref.row = Number(el.dataset.seatRow);
+
+          el.addEventListener('click', (e) => {
+            if (e.target.closest('[data-unseat-slot]')) return;
+            handleSeatClick(ref);
+          });
+
+          el.addEventListener('dblclick', (e) => {
+            if (e.target.closest('[data-unseat-slot]')) return;
+            const occupant = getSeatValue(getActiveLineup(), ref);
+            if (occupant) openMemberModal(occupant);
+          });
+
+          // Drag start (if filled)
+          el.addEventListener('dragstart', (e) => {
+            const occupant = getSeatValue(getActiveLineup(), ref);
+            if (!occupant) { e.preventDefault(); return; }
+            dragPayload = { type: 'seat', ref, id: occupant };
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', occupant);
+            requestAnimationFrame(() => el.style.opacity = '0.45');
+          });
+          el.addEventListener('dragend', () => {
+            el.style.opacity = '';
+            dragPayload = null;
+            document.querySelectorAll('.is-drag-over').forEach(x => x.classList.remove('is-drag-over'));
+          });
+
+          // Drop target
+          el.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            el.classList.add('is-drag-over');
+          });
+          el.addEventListener('dragleave', () => el.classList.remove('is-drag-over'));
+          el.addEventListener('drop', (e) => {
+            e.preventDefault();
+            el.classList.remove('is-drag-over');
+            if (!dragPayload) return;
+            if (dragPayload.type === 'seat') {
+              swapSeats(dragPayload.ref, ref);
+            } else if (dragPayload.type === 'member') {
+              assignMemberToSeat(dragPayload.id, ref);
+            }
+          });
+        });
+
+        document.querySelectorAll('[data-unseat-slot]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const ref = { slot: btn.dataset.unseatSlot };
+            if (btn.dataset.unseatRow !== undefined) ref.row = Number(btn.dataset.unseatRow);
+            unseatMember(ref);
+          });
+        });
+
+        document.querySelectorAll('[data-flip-row]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            flipRow(Number(btn.dataset.flipRow));
+          });
+        });
+      }
+
+      function handleSeatClick(ref) {
+        const lineup = getActiveLineup();
+        if (!selection) {
+          const id = getSeatValue(lineup, ref);
+          if (id) {
+            selection = { type: 'seat', slot: ref.slot, row: ref.row };
+            renderAll();
+          } else {
+            // Empty seat tapped with nothing selected -> prompt bench view on mobile or select empty seat
+            selection = { type: 'seat', slot: ref.slot, row: ref.row };
+            renderAll();
+            if (window.innerWidth < 1024) {
+              setMobileTab('roster');
+              showToast(`已選「${seatLabel(ref)}」，請揀選隊員`);
+            }
+          }
+          return;
+        }
+
+        if (selection.type === 'seat') {
+          if (selection.slot === ref.slot && selection.row === ref.row) {
+            selection = null;
+            renderAll();
+            return;
+          }
+          swapSeats({ slot: selection.slot, row: selection.row }, ref);
+        } else if (selection.type === 'member') {
+          assignMemberToSeat(selection.id, ref);
+        }
+      }
+
+      function renderRoster(lineup) {
+        const seatedSet = getSeatedIds(lineup);
+        const benchMembers = state.roster.filter(m => !seatedSet.has(m.id));
+        document.getElementById('roster-total-label').textContent = `(${state.roster.length})`;
+        document.getElementById('bench-count').textContent = benchMembers.length;
+        document.getElementById('all-count').textContent = state.roster.length;
+        document.getElementById('mobile-bench-count').textContent = benchMembers.length;
+
+        const avgKg = state.roster.length
+          ? state.roster.reduce((s, m) => s + m.weight, 0) / state.roster.length
+          : 0;
+        document.getElementById('avg-weight-label').textContent = `均重 ${fmtKg(avgKg)}kg`;
+
+        // Tab active state
+        const tBench = document.getElementById('roster-tab-bench');
+        const tAll = document.getElementById('roster-tab-all');
+        if (rosterTab === 'bench') {
+          tBench.className = 'py-1 rounded-md font-medium bg-[var(--card)] shadow-sm transition';
+          tAll.className = 'py-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition';
+        } else {
+          tAll.className = 'py-1 rounded-md font-medium bg-[var(--card)] shadow-sm transition';
+          tBench.className = 'py-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition';
+        }
+
+        // Filter & Sort
+        const q = document.getElementById('roster-search').value.trim().toLowerCase();
+        let list = rosterTab === 'bench' ? [...benchMembers] : [...state.roster];
+
+        if (q) {
+          list = list.filter(m => m.name.toLowerCase().includes(q) || (m.note && m.note.toLowerCase().includes(q)) || (TAG_LABELS[m.tag] || '').includes(q));
+        }
+        if (sideFilter === 'L' || sideFilter === 'R' || sideFilter === 'B') {
+          list = list.filter(m => m.side === sideFilter);
+        } else if (sideFilter === 'DS') {
+          list = list.filter(m => m.side === 'D' || m.side === 'S');
+        } else if (sideFilter === 'M' || sideFilter === 'F') {
+          list = list.filter(m => m.gender === sideFilter);
+        }
+
+        const sortMode = document.getElementById('roster-sort').value;
+        const sideOrder = { D: 0, S: 1, L: 2, R: 3, B: 4 };
+        list.sort((a, b) => {
+          if (sortMode === 'weight-desc') return b.weight - a.weight;
+          if (sortMode === 'weight-asc') return a.weight - b.weight;
+          if (sortMode === 'level-desc') return b.level - a.level || b.weight - a.weight;
+          if (sortMode === 'name') return a.name.localeCompare(b.name, 'zh-HK');
+          return (sideOrder[a.side] ?? 9) - (sideOrder[b.side] ?? 9) || b.weight - a.weight;
+        });
+
+        const host = document.getElementById('roster-list');
+        if (!list.length) {
+          host.innerHTML = `<div class="py-10 text-center text-xs text-[var(--muted-foreground)]">${rosterTab === 'bench' && !q && sideFilter === 'ALL' ? '所有隊員都已經上船 🎉' : '沒有符合條件的隊員'}</div>`;
+          return;
+        }
+
+        host.innerHTML = list.map(m => {
+          const seatRef = getSeatOfMember(lineup, m.id);
+          const isSelected = selection && selection.type === 'member' && selection.id === m.id;
+          let sideBadgeColor = 'var(--muted-foreground)';
+          if (m.side === 'L') sideBadgeColor = 'var(--chart-1, #0ea5e9)';
+          else if (m.side === 'R') sideBadgeColor = 'var(--chart-3, #f97316)';
+          else if (m.side === 'D' || m.side === 'S') sideBadgeColor = 'var(--warning)';
+
+          return `
+            <div data-member-id="${esc(m.id)}" draggable="true"
+              class="member-card flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--content)] cursor-grab active:cursor-grabbing ${isSelected ? 'is-selected' : ''}">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-semibold text-[13px] truncate">${esc(m.name)}</span>
+                  <span class="px-1.5 py-0 rounded text-xs font-medium border border-[var(--border)] bg-[var(--card)]" style="color: ${sideBadgeColor};">${SIDE_LABELS[m.side]}</span>
+                  ${m.tag ? `<span class="text-xs text-[var(--muted-foreground)]">${esc(TAG_LABELS[m.tag])}</span>` : ''}
+                </div>
+                <div class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] mt-0.5 tabular-nums">
+                  <span>${m.gender === 'F' ? '女' : '男'}</span>
+                  <span>${fmtKg(m.weight)} kg</span>
+                  <span>★${m.level}</span>
+                  ${seatRef ? `<span class="text-[var(--primary)] font-medium truncate">· ${seatLabel(seatRef)}</span>` : ''}
+                  ${!seatRef && m.note ? `<span class="truncate opacity-80">· ${esc(m.note)}</span>` : ''}
+                </div>
+              </div>
+              <button data-edit-member="${esc(m.id)}" class="p-1.5 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--card)] transition shrink-0" title="編輯資料">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+              </button>
+            </div>`;
+        }).join('');
+
+        // Bind member interactions
+        host.querySelectorAll('[data-member-id]').forEach(el => {
+          const id = el.dataset.memberId;
+          el.addEventListener('click', (e) => {
+            if (e.target.closest('[data-edit-member]')) return;
+            // If an empty/filled seat was previously selected -> immediately place this member there!
+            if (selection && selection.type === 'seat') {
+              assignMemberToSeat(id, { slot: selection.slot, row: selection.row });
+              if (window.innerWidth < 1024) setMobileTab('boat');
+              return;
+            }
+            if (selection && selection.type === 'member' && selection.id === id) {
+              selection = null;
+            } else {
+              selection = { type: 'member', id };
+              if (window.innerWidth < 1024) {
+                setMobileTab('boat');
+                const mm = getMember(id);
+                showToast(`請點擊座位安排「${mm?.name}」`);
+              }
+            }
+            renderAll();
+          });
+
+          el.addEventListener('dragstart', (e) => {
+            dragPayload = { type: 'member', id };
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', id);
+            el.classList.add('is-dragging');
+          });
+          el.addEventListener('dragend', () => {
+            el.classList.remove('is-dragging');
+            dragPayload = null;
+          });
+        });
+
+        host.querySelectorAll('[data-edit-member]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openMemberModal(btn.dataset.editMember);
+          });
+        });
+      }
+
+      function renderSelectionBanner(lineup) {
+        const banner = document.getElementById('selection-banner');
+        const textEl = document.getElementById('selection-text');
+        const unseatBtn = document.getElementById('btn-selection-unseat');
+        const editBtn = document.getElementById('btn-selection-edit');
+
+        if (!selection) {
+          banner.classList.add('hidden');
+          return;
+        }
+        banner.classList.remove('hidden');
+
+        if (selection.type === 'seat') {
+          const id = getSeatValue(lineup, selection);
+          const m = getMember(id);
+          if (m) {
+            textEl.textContent = `已選「${seatLabel(selection)} · ${m.name}」— 點擊另一座位對調，或點選隊員取代`;
+            unseatBtn.classList.remove('hidden');
+            editBtn.classList.remove('hidden');
+          } else {
+            textEl.textContent = `已選空位「${seatLabel(selection)}」— 點選右側隊員或已上船座位填入`;
+            unseatBtn.classList.add('hidden');
+            editBtn.classList.add('hidden');
+          }
+        } else {
+          const m = getMember(selection.id);
+          textEl.textContent = `已選隊員「${m ? m.name : ''}」— 點擊龍舟上任何座位即可排入`;
+          unseatBtn.classList.add('hidden');
+          editBtn.classList.remove('hidden');
+        }
+      }
+
+      function updatePrintHeader(lineup, m) {
+        document.getElementById('print-title').textContent = `${state.teamName} — ${lineup.name}`;
+        document.getElementById('print-subtitle').textContent =
+          `${m.spec.label} · ${CATEGORY_LABELS[lineup.category]} ｜ ${m.count}/${m.maxCount} 人 (男${m.males}/女${m.females}) ｜ 左 ${fmtKg(m.leftKg)}kg vs 右 ${fmtKg(m.rightKg)}kg ｜ 重心 ${m.cgPct.toFixed(1)}%`;
+        document.getElementById('print-date').textContent = new Date().toLocaleDateString('zh-HK');
+      }
+
+      function setMobileTab(tab) {
+        mobileTab = tab;
+        const pBoat = document.getElementById('panel-boat');
+        const pRoster = document.getElementById('panel-roster');
+        const tBoat = document.getElementById('mobile-tab-boat');
+        const tRoster = document.getElementById('mobile-tab-roster');
+        if (tab === 'boat') {
+          pBoat.classList.remove('hidden');
+          pRoster.classList.add('hidden');
+          pRoster.classList.remove('flex');
+          tBoat.className = 'flex-1 py-1.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] transition';
+          tRoster.className = 'flex-1 py-1.5 rounded-md text-[var(--muted-foreground)] transition';
+        } else {
+          pBoat.classList.add('hidden');
+          pRoster.classList.remove('hidden');
+          pRoster.classList.add('flex');
+          tRoster.className = 'flex-1 py-1.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] transition';
+          tBoat.className = 'flex-1 py-1.5 rounded-md text-[var(--muted-foreground)] transition';
+        }
+      }
+
+      // ---------- Member Modal ----------
+      function openMemberModal(memberId = null) {
+        const modal = document.getElementById('modal-member');
+        const delBtn = document.getElementById('btn-delete-member');
+        if (memberId) {
+          const m = getMember(memberId);
+          if (!m) return;
+          document.getElementById('modal-member-title').textContent = '編輯隊員';
+          document.getElementById('m-id').value = m.id;
+          document.getElementById('m-name').value = m.name;
+          document.getElementById('m-weight').value = m.weight;
+          document.querySelector(`input[name="m-gender"][value="${m.gender}"]`).checked = true;
+          document.getElementById('m-side').value = m.side;
+          document.getElementById('m-tag').value = m.tag || '';
+          document.getElementById('m-level').value = m.level || 3;
+          document.getElementById('m-level-val').textContent = m.level || 3;
+          document.getElementById('m-note').value = m.note || '';
+          delBtn.classList.remove('hidden');
+        } else {
+          document.getElementById('modal-member-title').textContent = '新增隊員';
+          document.getElementById('m-id').value = '';
+          document.getElementById('m-name').value = '';
+          document.getElementById('m-weight').value = '';
+          document.querySelector('input[name="m-gender"][value="M"]').checked = true;
+          document.getElementById('m-side').value = 'B';
+          document.getElementById('m-tag').value = '';
+          document.getElementById('m-level').value = 3;
+          document.getElementById('m-level-val').textContent = 3;
+          document.getElementById('m-note').value = '';
+          delBtn.classList.add('hidden');
+        }
+        modal.classList.remove('hidden');
+        setTimeout(() => document.getElementById('m-name').focus(), 40);
+      }
+
+      // ---------- Bulk Import Parsing ----------
+      function parseBulkText(text) {
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const parsed = [];
+        for (const line of lines) {
+          const parts = line.split(/[,\t，、\s]+/).filter(Boolean);
+          if (parts.length < 2) continue;
+          const name = parts[0].slice(0, 20);
+          let weight = NaN, gender = 'M', side = 'B', tag = '', note = [];
+          for (let i = 1; i < parts.length; i++) {
+            const tok = parts[i];
+            const num = parseFloat(tok.replace(/kg$/i, ''));
+            if (isNaN(weight) && !isNaN(num) && num >= 30 && num <= 180) {
+              weight = num;
+            } else if (/^(男|m|male)$/i.test(tok)) {
+              gender = 'M';
+            } else if (/^(女|f|female)$/i.test(tok)) {
+              gender = 'F';
+            } else if (/^(左|左槳|port|l)$/i.test(tok)) {
+              side = 'L';
+            } else if (/^(右|右槳|starboard|r)$/i.test(tok)) {
+              side = 'R';
+            } else if (/^(雙|雙邊|兩邊|左右|both|b)$/i.test(tok)) {
+              side = 'B';
+            } else if (/^(鼓|鼓手|drum|drummer|d)$/i.test(tok)) {
+              side = 'D';
+            } else if (/^(舵|舵手|steer|sweep|s)$/i.test(tok)) {
+              side = 'S';
+            } else if (tok === '領槳' || tok === '箭頭') {
+              tag = 'pacer';
+            } else if (tok === '動力') {
+              tag = 'engine';
+            } else if (tok === '隊長') {
+              tag = 'captain';
+            } else if (tok === '新人') {
+              tag = 'rookie';
+            } else {
+              note.push(tok);
+            }
+          }
+          if (isNaN(weight)) weight = gender === 'F' ? 55 : 70;
+          parsed.push({ id: uid(), name, weight, gender, side, level: 3, tag, note: note.join(' ') });
+        }
+        return parsed;
+      }
+
+      // ---------- Export Text (WhatsApp) ----------
+      function buildExportText() {
+        const lineup = getActiveLineup();
+        const m = computeMetrics(lineup);
+        const showW = document.getElementById('opt-txt-weight').checked;
+        const showS = document.getElementById('opt-txt-summary').checked;
+        const fmtP = (id) => {
+          const p = getMember(id);
+          if (!p) return '（空位）';
+          return showW ? `${p.name}(${fmtKg(p.weight)}kg)` : p.name;
+        };
+
+        const lines = [];
+        lines.push(`🐉 ${state.teamName}｜${lineup.name}`);
+        lines.push(`${m.spec.label} · ${CATEGORY_LABELS[lineup.category]}`);
+        lines.push('━━━━━━━━━━━━━━');
+        lines.push(`🥁 鼓手：${fmtP(lineup.seats.drum)}`);
+        for (let i = 0; i < m.rows; i++) {
+          const z = i === 0 ? ' [領]' : (i === m.rows - 1 ? ' [尾]' : '');
+          lines.push(`第${i + 1}排${z}：左 ${fmtP(lineup.seats.left[i])} ｜ 右 ${fmtP(lineup.seats.right[i])}`);
+        }
+        lines.push(`🚣 舵手：${fmtP(lineup.seats.steer)}`);
+        if (showS) {
+          lines.push('━━━━━━━━━━━━━━');
+          lines.push(`👥 人數：${m.count}/${m.maxCount}（男 ${m.males} / 女 ${m.females}）`);
+          const ad = Math.abs(m.lrDiff);
+          const diffStr = ad < 0.5 ? '完全平衡' : `${m.lrDiff > 0 ? '左重' : '右重'} ${fmtKg(ad)}kg`;
+          lines.push(`⚖️ 左 ${fmtKg(m.leftKg)}kg ｜ 右 ${fmtKg(m.rightKg)}kg（${diffStr}）`);
+          lines.push(`📐 重心位置：${m.cgPct.toFixed(1)}%`);
+        }
+        return lines.join('\n');
+      }
+
+      // ---------- High-Res PNG Export via Canvas ----------
+      function renderExportCanvas() {
+        const lineup = getActiveLineup();
+        const m = computeMetrics(lineup);
+        const canvas = document.getElementById('export-canvas');
+        const W = 820;
+        const rowH = 56;
+        const topPad = 148;
+        const bottomPad = 110;
+        const H = topPad + (m.rows + 2) * rowH + bottomPad;
+        const dpr = 2;
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        // Clean high-contrast light card for crisp WhatsApp sharing
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, W, H);
+
+        // Header banner
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, W, 94);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 26px system-ui, -apple-system, "PingFang HK", "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`${state.teamName} — ${lineup.name}`, 36, 44);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '15px system-ui, -apple-system, "PingFang HK", "Noto Sans TC", sans-serif';
+        ctx.fillText(`${m.spec.label} (${m.spec.short}人) · ${CATEGORY_LABELS[lineup.category]} · ${new Date().toLocaleDateString('zh-HK')}`, 36, 72);
+
+        // Compliance pill on right
+        ctx.fillStyle = m.compliance.ok ? '#10b981' : '#ef4444';
+        ctx.beginPath();
+        ctx.roundRect(W - 156, 30, 120, 32, 16);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 14px system-ui, -apple-system, "PingFang HK", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(m.compliance.text, W - 96, 51);
+
+        // Column headers
+        ctx.fillStyle = '#475569';
+        ctx.font = 'bold 14px system-ui, -apple-system, "PingFang HK", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('▲ 龍頭前進方向', W / 2, 128);
+
+        const drawBox = (x, y, w, h, member, fill, stroke, emptyTxt) => {
+          ctx.fillStyle = member ? fill : '#f1f5f9';
+          ctx.strokeStyle = member ? stroke : '#cbd5e1';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, h, 10);
+          ctx.fill();
+          ctx.stroke();
+
+          if (!member) {
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '14px system-ui, -apple-system, "PingFang HK", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(emptyTxt, x + w / 2, y + h / 2 + 5);
+            return;
+          }
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 17px system-ui, -apple-system, "PingFang HK", sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(member.name, x + 14, y + 29);
+
+          ctx.fillStyle = '#475569';
+          ctx.font = '14px system-ui, -apple-system, "PingFang HK", sans-serif';
+          ctx.textAlign = 'right';
+          const info = `${member.gender === 'F' ? '女' : '男'} · ${fmtKg(member.weight)}kg`;
+          ctx.fillText(info, x + w - 14, y + 29);
+        };
+
+        // Hull outline
+        const hullX = 76, hullW = W - 152, hullY = topPad - 8, hullH = (m.rows + 2) * rowH + 16;
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(hullX, hullY, hullW, hullH, 32);
+        ctx.fill();
+        ctx.stroke();
+
+        // Drummer
+        drawBox(W / 2 - 145, topPad + 4, 290, 44, getMember(lineup.seats.drum), '#fef3c7', '#f59e0b', '鼓手位（空）');
+
+        // Rows
+        const seatW = 248;
+        const leftX = W / 2 - 48 - seatW;
+        const rightX = W / 2 + 48;
+        for (let i = 0; i < m.rows; i++) {
+          const y = topPad + (i + 1) * rowH + 4;
+          const lm = getMember(lineup.seats.left[i]);
+          const rm = getMember(lineup.seats.right[i]);
+
+          // Oar marks
+          if (lm) { ctx.fillStyle = '#0284c7'; ctx.fillRect(hullX - 24, y + 19, 26, 6); }
+          if (rm) { ctx.fillStyle = '#ea580c'; ctx.fillRect(hullX + hullW - 2, y + 19, 26, 6); }
+
+          drawBox(leftX, y, seatW, 44, lm, '#e0f2fe', '#38bdf8', '左空位');
+          drawBox(rightX, y, seatW, 44, rm, '#ffedd5', '#fb923c', '右空位');
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 16px system-ui, -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(i + 1), W / 2, y + 20);
+          ctx.fillStyle = '#64748b';
+          ctx.font = '12px system-ui, -apple-system, "PingFang HK", sans-serif';
+          ctx.fillText(getZoneLabel(i, m.rows), W / 2, y + 36);
+        }
+
+        // Steer
+        drawBox(W / 2 - 145, topPad + (m.rows + 1) * rowH + 4, 290, 44, getMember(lineup.seats.steer), '#fef3c7', '#f59e0b', '舵手位（空）');
+
+        // Summary Footer
+        const footY = H - 78;
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.roundRect(36, footY, W - 72, 54, 12);
+        ctx.fill();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 15px system-ui, -apple-system, "PingFang HK", sans-serif';
+        ctx.textAlign = 'center';
+        const ad = Math.abs(m.lrDiff);
+        const diffStr = ad < 0.5 ? '完全平衡' : `${m.lrDiff > 0 ? '左重' : '右重'} ${fmtKg(ad)}kg`;
+        ctx.fillText(
+          `上船 ${m.count}/${m.maxCount} 人 (男 ${m.males} / 女 ${m.females})    ｜    左 ${fmtKg(m.leftKg)}kg vs 右 ${fmtKg(m.rightKg)}kg (${diffStr})    ｜    重心 ${m.cgPct.toFixed(1)}%`,
+          W / 2,
+          footY + 33
+        );
+      }
+
+      // ---------- Event Listeners ----------
+      function bindEvents() {
+        // Rename team
+        document.getElementById('btn-rename-team').addEventListener('click', () => {
+          const next = prompt('輸入隊伍名稱：', state.teamName);
+          if (next && next.trim()) {
+            pushUndo();
+            state.teamName = next.trim().slice(0, 24);
+            saveState();
+            renderAll();
+          }
+        });
+
+        // Undo / Redo
+        document.getElementById('btn-undo').addEventListener('click', undo);
+        document.getElementById('btn-redo').addEventListener('click', redo);
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+          if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+            if (e.key === 'Escape') closeAllModals();
+            return;
+          }
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+            e.preventDefault(); undo();
+          } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) {
+            e.preventDefault(); redo();
+          } else if (e.key === 'Escape') {
+            closeAllModals();
+            if (selection) { selection = null; renderAll(); }
+          }
+        });
+
+        // Boat Type & Category
+        document.getElementById('select-boat-type').addEventListener('change', (e) => changeBoatType(e.target.value));
+        document.getElementById('select-category').addEventListener('change', (e) => {
+          pushUndo();
+          getActiveLineup().category = e.target.value;
+          saveState();
+          renderAll();
+        });
+
+        // Lineup Tabs Actions
+        document.getElementById('btn-add-lineup').addEventListener('click', () => {
+          const name = prompt('新增場次 / 陣容名稱：', `場次 ${state.lineups.length + 1}`);
+          if (!name || !name.trim()) return;
+          pushUndo();
+          const cur = getActiveLineup();
+          const rows = BOAT_SPECS[cur.boatType].rows;
+          const next = {
+            id: uid(),
+            name: name.trim().slice(0, 24),
+            boatType: cur.boatType,
+            category: cur.category,
+            seats: { drum: null, steer: null, left: Array(rows).fill(null), right: Array(rows).fill(null) }
+          };
+          state.lineups.push(next);
+          state.activeLineupId = next.id;
+          selection = null;
+          saveState();
+          renderAll();
+          showToast(`已新增場次「${next.name}」`);
+        });
+
+        document.getElementById('btn-dup-lineup').addEventListener('click', () => {
+          pushUndo();
+          const cur = getActiveLineup();
+          const copy = clone(cur);
+          copy.id = uid();
+          copy.name = `${cur.name} 副本`.slice(0, 24);
+          state.lineups.push(copy);
+          state.activeLineupId = copy.id;
+          selection = null;
+          saveState();
+          renderAll();
+          showToast(`已複製陣容至「${copy.name}」`);
+        });
+
+        document.getElementById('btn-manage-lineup').addEventListener('click', () => {
+          const cur = getActiveLineup();
+          document.getElementById('l-name-input').value = cur.name;
+          document.getElementById('btn-delete-lineup').disabled = state.lineups.length <= 1;
+          document.getElementById('modal-lineup').classList.remove('hidden');
+        });
+        document.getElementById('btn-save-lineup').addEventListener('click', () => {
+          const v = document.getElementById('l-name-input').value.trim();
+          if (!v) return;
+          pushUndo();
+          getActiveLineup().name = v.slice(0, 24);
+          saveState();
+          closeAllModals();
+          renderAll();
+        });
+        document.getElementById('btn-delete-lineup').addEventListener('click', () => {
+          if (state.lineups.length <= 1) return;
+          const cur = getActiveLineup();
+          if (!confirm(`確定刪除場次「${cur.name}」？`)) return;
+          pushUndo();
+          state.lineups = state.lineups.filter(l => l.id !== cur.id);
+          state.activeLineupId = state.lineups[0].id;
+          selection = null;
+          saveState();
+          closeAllModals();
+          renderAll();
+          showToast('已刪除場次');
+        });
+
+        // Display mode toggle (weight / level)
+        document.getElementById('btn-toggle-detail').addEventListener('click', () => {
+          displayMode = displayMode === 'weight' ? 'level' : 'weight';
+          renderAll();
+        });
+
+        // Selection banner actions
+        document.getElementById('btn-selection-cancel').addEventListener('click', () => {
+          selection = null; renderAll();
+        });
+        document.getElementById('btn-selection-unseat').addEventListener('click', () => {
+          if (selection && selection.type === 'seat') unseatMember(selection);
+        });
+        document.getElementById('btn-selection-edit').addEventListener('click', () => {
+          if (!selection) return;
+          if (selection.type === 'member') openMemberModal(selection.id);
+          else {
+            const id = getSeatValue(getActiveLineup(), selection);
+            if (id) openMemberModal(id);
+          }
+        });
+
+        // Auto-balance modal
+        document.getElementById('btn-auto-balance').addEventListener('click', () => {
+          document.getElementById('modal-auto').classList.remove('hidden');
+        });
+        document.getElementById('btn-run-auto').addEventListener('click', () => {
+          const scope = document.querySelector('input[name="auto-scope"]:checked').value;
+          const respectSide = document.getElementById('auto-respect-side').checked;
+          const engineMid = document.getElementById('auto-engine-mid').checked;
+          const keepPacers = document.getElementById('auto-keep-pacers').checked;
+          closeAllModals();
+          runAutoBalance({ scope, respectSide, engineMid, keepPacers });
+        });
+
+        // More dropdown menu
+        const moreBtn = document.getElementById('btn-more-menu');
+        const moreMenu = document.getElementById('more-menu');
+        moreBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          moreMenu.classList.toggle('hidden');
+        });
+        document.addEventListener('click', () => moreMenu.classList.add('hidden'));
+        document.getElementById('menu-flip-boat').addEventListener('click', flipWholeBoat);
+        document.getElementById('menu-clear-boat').addEventListener('click', () => {
+          if (!confirm('確定清空當前船上所有座位？（隊員名單會保留）')) return;
+          pushUndo();
+          const l = getActiveLineup();
+          const rows = BOAT_SPECS[l.boatType].rows;
+          l.seats = { drum: null, steer: null, left: Array(rows).fill(null), right: Array(rows).fill(null) };
+          selection = null;
+          saveState();
+          renderAll();
+          showToast('已清空座位');
+        });
+        document.getElementById('menu-print').addEventListener('click', () => window.print());
+        document.getElementById('menu-export-json').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `龍舟排位備份_${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(a.href);
+          showToast('已下載 JSON 備份');
+        });
+        document.getElementById('menu-import-json').addEventListener('click', () => {
+          document.getElementById('file-import-json').click();
+        });
+        document.getElementById('file-import-json').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(reader.result);
+              if (!Array.isArray(parsed.roster) || !Array.isArray(parsed.lineups)) throw new Error();
+              pushUndo();
+              state = parsed;
+              selection = null;
+              saveState();
+              renderAll();
+              showToast('成功還原備份資料');
+            } catch {
+              showToast('檔案格式不正確');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+        document.getElementById('menu-reset-demo').addEventListener('click', () => {
+          if (!confirm('確定重設為示例隊伍？現有資料會被覆蓋。')) return;
+          pushUndo();
+          state = buildDemoState();
+          selection = null;
+          saveState();
+          renderAll();
+          showToast('已重設示例隊伍');
+        });
+
+        // Export Text modal
+        document.getElementById('btn-export-text').addEventListener('click', () => {
+          document.getElementById('export-text-area').value = buildExportText();
+          document.getElementById('modal-text').classList.remove('hidden');
+        });
+        ['opt-txt-weight', 'opt-txt-summary'].forEach(id => {
+          document.getElementById(id).addEventListener('change', () => {
+            document.getElementById('export-text-area').value = buildExportText();
+          });
+        });
+        document.getElementById('btn-copy-text').addEventListener('click', async () => {
+          const ta = document.getElementById('export-text-area');
+          try {
+            await navigator.clipboard.writeText(ta.value);
+            showToast('已複製排位表，可直接貼上 WhatsApp！');
+          } catch {
+            ta.select();
+            document.execCommand('copy');
+            showToast('已選取並複製排位文字');
+          }
+        });
+
+        // Export Image modal
+        document.getElementById('btn-export-img').addEventListener('click', () => {
+          renderExportCanvas();
+          document.getElementById('modal-image').classList.remove('hidden');
+        });
+        document.getElementById('btn-download-png').addEventListener('click', () => {
+          const canvas = document.getElementById('export-canvas');
+          const a = document.createElement('a');
+          const name = getActiveLineup().name.replace(/[\\/:*?"<>|]/g, '_');
+          a.download = `${state.teamName}_${name}.png`;
+          a.href = canvas.toDataURL('image/png');
+          a.click();
+          showToast('已下載排位圖片');
+        });
+
+        // Roster Panel controls
+        document.getElementById('roster-tab-bench').addEventListener('click', () => { rosterTab = 'bench'; renderRoster(getActiveLineup()); });
+        document.getElementById('roster-tab-all').addEventListener('click', () => { rosterTab = 'all'; renderRoster(getActiveLineup()); });
+        document.getElementById('roster-search').addEventListener('input', () => renderRoster(getActiveLineup()));
+        document.getElementById('roster-sort').addEventListener('change', () => renderRoster(getActiveLineup()));
+        document.querySelectorAll('.filter-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            sideFilter = btn.dataset.filter;
+            document.querySelectorAll('.filter-chip').forEach(b => {
+              if (b.dataset.filter === sideFilter) {
+                b.className = 'filter-chip px-2 py-0.5 rounded-full border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] whitespace-nowrap';
+              } else {
+                b.className = 'filter-chip px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] whitespace-nowrap';
+              }
+            });
+            renderRoster(getActiveLineup());
+          });
+        });
+
+        // Allow dropping a seated member back onto the roster panel to unseat!
+        const rosterList = document.getElementById('roster-list');
+        rosterList.addEventListener('dragover', (e) => {
+          if (dragPayload && dragPayload.type === 'seat') {
+            e.preventDefault();
+            rosterList.style.background = 'color-mix(in srgb, var(--warning) 8%, transparent)';
+          }
+        });
+        rosterList.addEventListener('dragleave', () => { rosterList.style.background = ''; });
+        rosterList.addEventListener('drop', (e) => {
+          rosterList.style.background = '';
+          if (dragPayload && dragPayload.type === 'seat') {
+            e.preventDefault();
+            unseatMember(dragPayload.ref);
+            showToast('隊員已落船返後備');
+          }
+        });
+
+        // Mobile tabs
+        document.getElementById('mobile-tab-boat').addEventListener('click', () => setMobileTab('boat'));
+        document.getElementById('mobile-tab-roster').addEventListener('click', () => setMobileTab('roster'));
+
+        // Member form
+        document.getElementById('btn-add-member').addEventListener('click', () => openMemberModal(null));
+        document.getElementById('m-level').addEventListener('input', (e) => {
+          document.getElementById('m-level-val').textContent = e.target.value;
+        });
+        document.getElementById('form-member').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = document.getElementById('m-id').value;
+          const payload = {
+            id: id || uid(),
+            name: document.getElementById('m-name').value.trim(),
+            weight: Math.max(30, Math.min(180, parseFloat(document.getElementById('m-weight').value) || 65)),
+            gender: document.querySelector('input[name="m-gender"]:checked').value,
+            side: document.getElementById('m-side').value,
+            tag: document.getElementById('m-tag').value,
+            level: Number(document.getElementById('m-level').value) || 3,
+            note: document.getElementById('m-note').value.trim()
+          };
+          if (!payload.name) return;
+          pushUndo();
+          if (id) {
+            const idx = state.roster.findIndex(m => m.id === id);
+            if (idx !== -1) state.roster[idx] = payload;
+            showToast(`已更新「${payload.name}」`);
+          } else {
+            state.roster.push(payload);
+            showToast(`已新增隊員「${payload.name}」`);
+          }
+          saveState();
+          closeAllModals();
+          renderAll();
+        });
+        document.getElementById('btn-delete-member').addEventListener('click', () => {
+          const id = document.getElementById('m-id').value;
+          const m = getMember(id);
+          if (!m || !confirm(`確定從名單刪除「${m.name}」？同時會從所有場次落船。`)) return;
+          pushUndo();
+          state.roster = state.roster.filter(x => x.id !== id);
+          state.lineups.forEach(l => {
+            if (l.seats.drum === id) l.seats.drum = null;
+            if (l.seats.steer === id) l.seats.steer = null;
+            l.seats.left = l.seats.left.map(x => x === id ? null : x);
+            l.seats.right = l.seats.right.map(x => x === id ? null : x);
+          });
+          selection = null;
+          saveState();
+          closeAllModals();
+          renderAll();
+          showToast(`已刪除「${m.name}」`);
+        });
+
+        // Bulk import modal
+        document.getElementById('btn-bulk-add').addEventListener('click', () => {
+          document.getElementById('bulk-textarea').value = '';
+          document.getElementById('bulk-preview').textContent = '準備就緒';
+          document.getElementById('modal-bulk').classList.remove('hidden');
+        });
+        document.getElementById('bulk-textarea').addEventListener('input', (e) => {
+          const res = parseBulkText(e.target.value);
+          document.getElementById('bulk-preview').textContent = res.length ? `已識別 ${res.length} 位隊員` : '準備就緒';
+        });
+        document.getElementById('btn-bulk-submit').addEventListener('click', () => {
+          const items = parseBulkText(document.getElementById('bulk-textarea').value);
+          if (!items.length) {
+            showToast('未識別到有效隊員資料');
+            return;
+          }
+          pushUndo();
+          state.roster.push(...items);
+          saveState();
+          closeAllModals();
+          renderAll();
+          showToast(`成功批量匯入 ${items.length} 位隊員`);
+        });
+
+        // Modal close buttons & backdrop click
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+          btn.addEventListener('click', () => document.getElementById(btn.dataset.closeModal).classList.add('hidden'));
+        });
+        document.querySelectorAll('.modal-backdrop').forEach(bd => {
+          bd.addEventListener('click', (e) => {
+            if (e.target === bd) bd.classList.add('hidden');
+          });
+        });
+
+        // Live theme sync if image modal is open
+        window.addEventListener('themechange', () => {
+          renderAll();
+        });
+      }
+
+      function closeAllModals() {
+        document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.add('hidden'));
+      }
+
+      function syncThemeIcon() {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const icon = document.getElementById("theme-icon");
+        if (icon) icon.textContent = isDark ? "☀️" : "🌙";
+        const meta = document.getElementById("meta-theme-color");
+        if (meta) meta.setAttribute("content", isDark ? "#0b1220" : "#f1f5f9");
+      }
+      document.getElementById("btn-theme-toggle").addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+        const next = cur === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem("dragon_boat_theme_v1", next); } catch(e){}
+        syncThemeIcon();
+        window.dispatchEvent(new Event("themechange"));
+      });
+      syncThemeIcon();
+
+      bindEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
