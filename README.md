@@ -23,3 +23,22 @@
 ## 本機使用
 
 直接用瀏覽器打開 [`index.html`](./index.html) 即可使用（已預先編譯靜態 [`styles.css`](./styles.css)，無需額外執行 npm 或連線至外部 CDN）。
+
+## 部署到 Firebase Hosting
+
+Repo 已內建 [`firebase.json`](./firebase.json) 及自動部署流程 [`.github/workflows/firebase-hosting.yml`](./.github/workflows/firebase-hosting.yml)，你可選擇以下任一方式上線：
+
+### 方法一：本機指令部署
+```bash
+npm install -g firebase-tools
+firebase login
+firebase use --add   # 選擇你的 Firebase Project ID
+firebase deploy --only hosting
+```
+
+### 方法二：GitHub Actions 自動部署
+喺 GitHub Repo 的 **Settings → Secrets and variables → Actions** 設定：
+1. **Secrets**：新增 `FIREBASE_SERVICE_ACCOUNT`，貼上 Firebase Project 的 Service Account JSON。
+2. **Variables**：新增 `FIREBASE_PROJECT_ID`，填入你的 Firebase Project ID。
+
+設定好之後，每次 push 到 `main` 都會自動同步部署到 Firebase Hosting。
