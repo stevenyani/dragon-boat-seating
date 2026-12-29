@@ -2,7 +2,9 @@
 
 專為龍舟隊設計的互動式比賽排座位網頁工具，無需安裝或後端伺服器，開啟瀏覽器即可使用，並會自動儲存資料到本機 `localStorage`。
 
-**線上試用 (GitHub Pages)：** https://stevenyani.github.io/dragon-boat-seating/
+**線上試用：**
+- **Firebase Hosting：** https://dragon-boat-d32ff.web.app
+- **GitHub Pages：** https://stevenyani.github.io/dragon-boat-seating/
 
 ## 主要功能
 
